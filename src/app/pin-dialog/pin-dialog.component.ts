@@ -1,16 +1,26 @@
 import { Component, OnInit, ViewEncapsulation } from '@angular/core';
-import { ModalController } from '@ionic/angular';
+import { CommonModule } from '@angular/common';
+import { IonicModule, ModalController } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 
 @Component({
   selector: 'app-pin-dialog',
+  standalone: true,
+  imports: [CommonModule, IonicModule],
   templateUrl: './pin-dialog.component.html',
   styleUrls: ['./pin-dialog.component.scss'],
   encapsulation: ViewEncapsulation.None,
 })
 export class PinDialogComponent implements OnInit {
+  readonly digits = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
   pin = '';
+  wrongPin = false;
+
+  // PINs have at least 4 digits; the row grows with longer ones
+  get dots(): number[] {
+    return Array.from({ length: Math.max(4, this.pin.length) }, (_, i) => i);
+  }
 
   constructor(private modalController: ModalController, private http: HttpClient) {}
 
@@ -21,6 +31,7 @@ export class PinDialogComponent implements OnInit {
   addDigit(digit: string) {
     if (this.pin.length < 12) {
       this.pin += digit;
+      this.wrongPin = false;
     }
   }
 
@@ -28,10 +39,6 @@ export class PinDialogComponent implements OnInit {
     if (this.pin.length >= 1) {
       this.checkPin();
     }
-  }
-
-  getPinDisplay(): string {
-    return '●'.repeat(this.pin.length);
   }
 
   clearPin() {
@@ -46,6 +53,7 @@ export class PinDialogComponent implements OnInit {
         if (response.valid) {
           this.modalController.dismiss({ authenticated: true });
         } else {
+          this.wrongPin = true;
           this.pin = '';
         }
       },

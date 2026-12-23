@@ -1,28 +1,13 @@
-<app-search-filter [placeholder]="'Search albums...'" (searchChange)="onSearchChange($event)">
+<app-search-filter [placeholder]="'Suchen...'" (searchChange)="onSearchChange($event)">
 </app-search-filter>
 
-<ion-grid>
-  <ion-row>
-    <ion-col size="4" *ngFor="let item of displayedItems; trackBy: trackByFn">
-      <ion-card class="media-card modern-card">
-        <img
-          [src]="getItemCover(item)"
-          [alt]="getItemTitle(item)"
-          (click)="itemClick.emit(item)"
-          loading="lazy"
-          draggable="false"
-        />
-        <ion-card-header class="modern-card-header" (click)="nameClick.emit(item)">
-          <ion-card-title class="modern-card-title ion-text-nowrap truncate-text">
-            {{ getItemTitle(item) }}
-          </ion-card-title>
-        </ion-card-header>
-      </ion-card>
-    </ion-col>
-  </ion-row>
-  <ion-row *ngIf="displayedItems.length === 0 && searchTerm">
-    <ion-col size="12" class="ion-text-center">
-      <p>No results found for "{{ searchTerm }}"</p>
-    </ion-col>
-  </ion-row>
-</ion-grid>
+<div class="media-grid">
+  <div class="media-tile" *ngFor="let item of displayedItems; trackBy: trackByFn">
+    <button class="media-tile-cover" [attr.aria-label]="getItemTitle(item)" (click)="itemClick.emit(item)">
+      <img [src]="getItemCover(item)" alt="" loading="lazy" decoding="async" draggable="false" />
+    </button>
+    <button class="media-tile-title" (click)="nameClick.emit(item)">
+      <span>{{ getItemTitle(item) }}</span>
+    </button>
+  </div>
+</div>

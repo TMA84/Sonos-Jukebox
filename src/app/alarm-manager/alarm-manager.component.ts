@@ -76,13 +76,13 @@ export class AlarmManagerComponent implements OnInit {
       const hours = Math.floor(closest / 60);
       const mins = closest % 60;
       if (hours < 1) {
-        this.nextAlarmText = `Next: ${closestLabel} (in ${mins}min)`;
+        this.nextAlarmText = `Nächster: ${closestLabel} (in ${mins} Min.)`;
       } else if (hours < 24) {
-        this.nextAlarmText = `Next: ${closestLabel} (in ${hours}h ${mins}min)`;
+        this.nextAlarmText = `Nächster: ${closestLabel} (in ${hours} Std. ${mins} Min.)`;
       } else {
-        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
         const targetDay = new Date(now.getTime() + closest * 60000);
-        this.nextAlarmText = `Next: ${dayNames[targetDay.getDay()]} ${closestLabel}`;
+        this.nextAlarmText = `Nächster: ${dayNames[targetDay.getDay()]} ${closestLabel}`;
       }
     }
   }
@@ -154,13 +154,13 @@ export class AlarmManagerComponent implements OnInit {
 
   async confirmDelete(alarm: Alarm) {
     const alert = await this.alertController.create({
-      header: 'Delete Alarm',
-      message: `Delete "${alarm.name}"?`,
+      header: 'Wecker löschen',
+      message: `„${alarm.name}“ wirklich löschen?`,
       cssClass: 'dark-alert',
       buttons: [
-        { text: 'Cancel', role: 'cancel' },
+        { text: 'Abbrechen', role: 'cancel' },
         {
-          text: 'Delete',
+          text: 'Löschen',
           role: 'destructive',
           handler: () => this.deleteAlarm(alarm),
         },
@@ -175,7 +175,7 @@ export class AlarmManagerComponent implements OnInit {
       next: async () => {
         this.loadAlarms();
         const toast = await this.toastController.create({
-          message: 'Alarm deleted',
+          message: 'Wecker gelöscht',
           duration: 2000,
           color: 'success',
         });
@@ -183,7 +183,7 @@ export class AlarmManagerComponent implements OnInit {
       },
       error: async () => {
         const toast = await this.toastController.create({
-          message: 'Failed to delete alarm',
+          message: 'Wecker konnte nicht gelöscht werden',
           duration: 2000,
           color: 'danger',
         });
@@ -215,7 +215,7 @@ export class AlarmManagerComponent implements OnInit {
       },
       error: async () => {
         const toast = await this.toastController.create({
-          message: 'Failed to test alarm',
+          message: 'Wecker konnte nicht gestartet werden',
           duration: 2000,
           color: 'danger',
         });
@@ -225,13 +225,13 @@ export class AlarmManagerComponent implements OnInit {
   }
 
   getAlarmDaysText(alarm: Alarm): string {
-    if (alarm.days.length === 0) return 'One time';
-    if (alarm.days.length === 7) return 'Every day';
+    if (alarm.days.length === 0) return 'Einmalig';
+    if (alarm.days.length === 7) return 'Jeden Tag';
     if (alarm.days.length === 5 && alarm.days.every((d: number) => d >= 1 && d <= 5))
-      return 'Weekdays';
+      return 'Montag bis Freitag';
     if (alarm.days.length === 2 && alarm.days.includes(0) && alarm.days.includes(6))
-      return 'Weekend';
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      return 'Am Wochenende';
+    const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     return alarm.days.map((d: number) => dayNames[d]).join(', ');
   }
 

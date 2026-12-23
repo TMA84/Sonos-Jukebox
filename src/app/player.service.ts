@@ -366,6 +366,10 @@ export class PlayerService {
                 playbackState: state.playbackState,
                 uri: state.currentTrack?.uri,
                 trackUri: state.currentTrack?.trackUri,
+                duration: state.currentTrack?.duration || 0,
+                elapsed: state.elapsedTime || 0,
+                volume: state.volume,
+                cover: state.currentTrack?.absoluteAlbumArtUri || '',
               }))
             )
             .subscribe(observer);

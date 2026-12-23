@@ -1,108 +1,113 @@
+<nav class="category-rail" aria-label="Kategorien">
+  <ng-container *ngFor="let cat of categories; trackBy: trackByCategory">
+    <button
+      *ngIf="isCategoryVisible(cat.id)"
+      class="category-key"
+      [class.selected]="cat.id === category"
+      [attr.aria-pressed]="cat.id === category"
+      (click)="selectCategory(cat.id)"
+    >
+      <ion-icon [name]="cat.id === category ? cat.icon : cat.icon + '-outline'" aria-hidden="true"></ion-icon>
+      {{cat.label}}
+    </button>
+  </ng-container>
+</nav>
+
 <ion-header class="modern-header">
-  <ion-toolbar class="modern-toolbar">
-    <ion-buttons *ngIf="clientName" slot="start">
-      <span class="client-name modern-title">{{clientName}}</span>
+  <ion-toolbar class="touch-toolbar">
+    <ion-buttons slot="start">
+      <button *ngIf="nowPlaying; else profile" class="now-playing" (click)="goToPlayer()">
+        <img
+          *ngIf="nowPlaying.cover; else playingIcon"
+          [src]="nowPlaying.cover"
+          alt=""
+          (error)="nowPlayingCoverFailed()"
+        />
+        <ng-template #playingIcon>
+          <span class="now-playing-icon">
+            <ion-icon [name]="nowPlaying.playing ? 'musical-notes' : 'pause'"></ion-icon>
+          </span>
+        </ng-template>
+        <span>{{nowPlaying.title}}</span>
+      </button>
+      <ng-template #profile><span class="client-name">{{clientName}}</span></ng-template>
     </ion-buttons>
-    <ion-segment value="{{this.category}}" (ionChange)="categoryChanged($event)" scrollable="true">
-      <ion-segment-button
-        *ngIf="isCategoryAvailable('audiobook') && (availableCategories.includes('audiobook') || (enableContentSearch && spotifyConfigured))"
-        value="audiobook"
-      >
-        <ion-icon name="book-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button
-        *ngIf="isCategoryAvailable('music') && (availableCategories.includes('music') || (enableContentSearch && spotifyConfigured))"
-        value="music"
-      >
-        <ion-icon name="musical-notes-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button
-        *ngIf="isCategoryAvailable('playlist') && availableCategories.includes('playlist')"
-        value="playlist"
-      >
-        <ion-icon name="document-text-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button
-        *ngIf="isCategoryAvailable('radio') && (availableCategories.includes('radio') || enableContentSearch)"
-        value="radio"
-      >
-        <ion-icon name="radio-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button
-        *ngIf="isCategoryAvailable('podcast') && (availableCategories.includes('podcast') || (enableContentSearch && spotifyConfigured))"
-        value="podcast"
-      >
-        <ion-icon name="mic-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button
-        *ngIf="isCategoryAvailable('radioplay') && availableCategories.includes('radioplay')"
-        value="radioplay"
-      >
-        <ion-icon name="play-circle-outline"></ion-icon>
-      </ion-segment-button>
-    </ion-segment>
     <ion-buttons slot="end">
-      <ion-button *ngIf="enableAlarmClock" class="modern-button-icon" (click)="openAlarmManager()">
-        <ion-icon name="alarm-outline"></ion-icon>
+      <ion-button
+        *ngIf="enableAlarmClock"
+        class="touch-icon-button"
+        aria-label="Wecker"
+        (click)="openAlarmManager()"
+      >
+        <ion-icon slot="icon-only" name="alarm-outline"></ion-icon>
       </ion-button>
-      <ion-button class="modern-button-icon" (click)="goToPlayer()">
-        <ion-icon name="play-outline"></ion-icon>
+      <ion-button
+        class="touch-icon-button"
+        [attr.aria-label]="showSearch ? 'Suche schließen' : 'Suchen'"
+        (click)="toggleSearch()"
+      >
+        <ion-icon slot="icon-only" [name]="showSearch ? 'close' : 'search'"></ion-icon>
       </ion-button>
-      <ion-button class="modern-button-icon" (click)="toggleSearch()">
-        <ion-icon name="{{showSearch ? 'close' : 'search-outline'}}"></ion-icon>
-      </ion-button>
-      <ion-button class="modern-button-icon" (click)="toggleKeyboard()">
-        <ion-icon name="{{showKeyboard ? 'keypad' : 'keypad-outline'}}"></ion-icon>
+      <ion-button *ngIf="!nowPlaying" class="touch-icon-button accent" aria-label="Zum Player" (click)="goToPlayer()">
+        <ion-icon slot="icon-only" name="play"></ion-icon>
       </ion-button>
       <span class="clock-display" (click)="clockTapped()">{{currentTime}}</span>
     </ion-buttons>
   </ion-toolbar>
-  <ion-toolbar *ngIf="showSearch" class="search-toolbar">
+  <ion-toolbar *ngIf="showSearch" class="touch-toolbar search-toolbar">
     <ion-searchbar
       [(ngModel)]="searchTerm"
       (ionInput)="onSearch()"
       (ionFocus)="setActiveInput('search'); kioskService.isKioskMode && (showKeyboard = true)"
-      placeholder="Search library..."
+      placeholder="Was möchtest du hören?"
       debounce="300"
       [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
     >
     </ion-searchbar>
+    <ion-buttons slot="end">
+      <ion-button
+        class="touch-icon-button"
+        aria-label="Bildschirmtastatur"
+        (click)="toggleKeyboard()"
+      >
+        <ion-icon slot="icon-only" [name]="showKeyboard ? 'keypad' : 'keypad-outline'"></ion-icon>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [class.keyboard-visible]="showKeyboard">
   <div
     class="radio-search-bar"
-    *ngIf="enableContentSearch && (category === 'radio' || spotifyConfigured)"
+    *ngIf="!showSearch && enableContentSearch && (category === 'radio' || spotifyConfigured)"
   >
     <button class="radio-search-btn" (click)="openContentSearch()">
       <ion-icon name="add-circle-outline"></ion-icon>
-      <span>Add {{ getSearchLabel() }}</span>
+      <span>{{ getSearchLabel() }} hinzufügen</span>
     </button>
   </div>
 
-  <div *ngIf="isLoadingCategories" class="ion-text-center ion-padding">
+  <div *ngIf="isLoadingCategories && filteredArtists.length === 0" class="media-state">
     <ion-spinner name="crescent"></ion-spinner>
   </div>
 
   <app-virtual-grid
-    *ngIf="!isLoadingCategories"
     [items]="filteredArtists"
     [covers]="covers"
-    [itemsPerPage]="12"
     (itemClick)="artistCoverClicked($event)"
     (nameClick)="artistNameClicked($event)"
     (loadMoreArtwork)="loadMoreArtistArtwork($event)"
   >
   </app-virtual-grid>
 
-  <!-- Scroll trigger for loading more artists -->
-  <div
-    #scrollTrigger
-    style="height: 1px; width: 100%; position: absolute; bottom: 200px; pointer-events: none"
-  ></div>
+  <div *ngIf="!isLoadingCategories && libraryLoaded && filteredArtists.length === 0" class="media-state">
+    <ion-icon name="musical-notes-outline"></ion-icon>
+    <p>{{ searchTerm.trim() ? 'Nichts gefunden' : 'Hier ist noch nichts' }}</p>
+  </div>
 
-  <!-- Virtual Keyboard -->
+  <!-- Sits in normal flow below the grid: reaching it loads the next page -->
+  <div #scrollTrigger class="scroll-trigger"></div>
+
   <app-virtual-keyboard
     [isVisible]="showKeyboard"
     (keyPress)="addKey($event)"

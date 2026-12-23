@@ -1,25 +1,32 @@
 // Modern Design System Variables
 :root {
   // Brand Colors
-  --primary: #6c5ce7;
-  --primary-light: #a29bfe;
-  --primary-dark: #5a4bd1;
+  --primary: #74dbc0;
+  --primary-light: #74dbc0;
+  --primary-dark: #58bfa4;
   --secondary: #00cec9;
   --accent: #fd79a8;
-  --success: #00b894;
+  --success: #74dbc0;
   --warning: #fdcb6e;
   --danger: #ff7675;
 
   // Backgrounds
-  --background: #0f0f1a;
-  --surface: #1a1a2e;
-  --surface-elevated: #252540;
-  --surface-hover: #2d2d4a;
+  --app-bg: #121716;
+  --surface: #1c2423;
+  --surface-elevated: #293432;
+  --surface-hover: #374541;
+
+  // Keys
+  --ink: #121716;
+  --cap: #293432;
+  --cap-active: #4b5d58;
+  --light: #74dbc0;
+  --accent-fill: #74dbc0;
 
   // Text
   --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.65);
-  --text-tertiary: rgba(255, 255, 255, 0.4);
+  --text-secondary: rgba(255, 255, 255, 0.78);
+  --text-tertiary: rgba(255, 255, 255, 0.6);
   --text-accent: var(--primary-light);
 
   // Borders
@@ -30,10 +37,10 @@
   --shadow-small: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-medium: 0 4px 16px rgba(0, 0, 0, 0.4);
   --shadow-large: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-glow: 0 0 20px rgba(108, 92, 231, 0.3);
+  --shadow-glow: 0 0 20px rgba(255, 255, 255, 0.3);
 
-  // Blur
-  --blur-background: blur(20px);
+  // No blur: re-rendering it on every frame is too slow on a Raspberry Pi
+  --blur-background: none;
 
   // Spacing
   --spacing-xs: 4px;
@@ -50,7 +57,7 @@
   --radius-round: 50%;
 
   // Gradients
-  --gradient-primary: linear-gradient(135deg, #6c5ce7, #a29bfe);
+  --gradient-primary: linear-gradient(135deg, #74dbc0, #ffffff);
   --gradient-surface: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.05) 0%,
@@ -66,7 +73,7 @@
 // ─── Global Resets ───────────────────────────────────────────────
 
 ion-content {
-  --background: var(--background);
+  --background: var(--app-bg);
 }
 
 ion-card {
@@ -100,9 +107,12 @@ ion-label {
     box-shadow 0.2s ease;
   --background: transparent;
 
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-medium);
+  // Touch screens keep :hover active after a tap
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-medium);
+    }
   }
 
   ion-card-header {
@@ -135,14 +145,14 @@ ion-label {
 }
 
 .modern-toolbar {
-  --background: #0f0f1a;
+  --background: #121716;
   --color: var(--text-primary);
   --border-width: 0;
   --border-color: transparent;
   border-bottom: 1px solid var(--border-color);
 
   @supports (backdrop-filter: blur(1px)) {
-    --background: rgba(15, 15, 26, 0.85);
+    --background: #121716;
     backdrop-filter: var(--blur-background);
     -webkit-backdrop-filter: var(--blur-background);
   }
@@ -165,7 +175,7 @@ ion-label {
 
   &.primary {
     --background: var(--gradient-primary);
-    --color: white;
+    --color: var(--ink, #121716);
 
     &:hover {
       box-shadow: var(--shadow-glow);
@@ -196,7 +206,7 @@ ion-label {
 
   &:hover {
     --color: var(--primary-light);
-    --background: rgba(108, 92, 231, 0.1);
+    --background: rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -211,7 +221,7 @@ ion-segment {
   ion-segment-button {
     --color: var(--text-tertiary);
     --color-checked: var(--primary-light);
-    --background-checked: rgba(108, 92, 231, 0.15);
+    --background-checked: rgba(255, 255, 255, 0.15);
     --indicator-color: transparent;
     --border-radius: var(--radius-sm);
     margin: 3px;
@@ -253,10 +263,10 @@ ion-searchbar {
 // ─── Toggle ──────────────────────────────────────────────────────
 
 ion-toggle {
-  --background: var(--surface-elevated);
-  --background-checked: var(--primary);
-  --handle-background: var(--text-primary);
-  --handle-background-checked: white;
+  --track-background: var(--cap-active);
+  --track-background-checked: var(--accent-fill);
+  --handle-background: #ffffff;
+  --handle-background-checked: #ffffff;
 }
 
 // ─── Input ───────────────────────────────────────────────────────

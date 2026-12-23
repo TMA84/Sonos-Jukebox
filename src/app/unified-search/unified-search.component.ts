@@ -27,24 +27,24 @@ export class UnifiedSearchComponent implements OnInit {
 
   get title(): string {
     const titles: Record<SearchMode, string> = {
-      album: 'Search Albums',
-      artist: 'Search Artists',
-      podcast: 'Search Podcasts',
-      audiobook: 'Search Audiobooks',
-      radio: 'Search Radio Stations',
+      album: 'Welches Album möchtest du hinzufügen?',
+      artist: 'Wen möchtest du hinzufügen?',
+      podcast: 'Welchen Podcast möchtest du hinzufügen?',
+      audiobook: 'Welches Hörbuch möchtest du hinzufügen?',
+      radio: 'Welchen Sender möchtest du hinzufügen?',
     };
-    return titles[this.mode] || 'Search';
+    return titles[this.mode] || 'Suchen';
   }
 
   get placeholder(): string {
     const ph: Record<SearchMode, string> = {
-      album: 'Album or artist name...',
-      artist: 'Artist name...',
-      podcast: 'Podcast name...',
-      audiobook: 'Audiobook title...',
-      radio: 'Station name...',
+      album: 'Album oder Künstler',
+      artist: 'Name',
+      podcast: 'Name des Podcasts',
+      audiobook: 'Titel des Hörbuchs',
+      radio: 'Name des Senders',
     };
-    return ph[this.mode] || 'Search...';
+    return ph[this.mode] || 'Suchen';
   }
 
   get icon(): string {
@@ -122,7 +122,7 @@ export class UnifiedSearchComponent implements OnInit {
         this.results = items.map(a => ({
           id: a.id,
           title: a.name,
-          subtitle: a.followers ? `${a.followers.toLocaleString()} followers` : '',
+          subtitle: a.followers ? `${a.followers.toLocaleString('de')} Fans` : '',
           image: a.image,
           raw: a,
         }));

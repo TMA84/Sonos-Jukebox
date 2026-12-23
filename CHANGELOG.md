@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.0] - 2026-12-23
+
+### ✨ New Features
+
+- **Neue Oberfläche** - Alle Hauptansichten für das 800×480-Touchdisplay neu gestaltet: dunkles Anthrazit mit Mint als Akzentfarbe, größere Tippflächen, eigene Schrift (Hanken Grotesk, lokal ausgeliefert)
+- **Player** - Großes Cover, Fortschrittsanzeige mit Zeiten, sichtbare Lautstärke und ein Hintergrund in den Farben des Covers
+- **„Läuft gerade“ auf der Startseite** - Zeigt den aktuellen Titel und führt mit einem Tipp zum Player
+- **Einstellungen** - Beschriftete Bereiche am linken Rand, Bibliothek als Cover-Raster, Rückfrage vor dem Löschen
+- **Wecker** - Uhrzeit und Tage über große Tasten, Musikauswahl über Cover, neuer Klingelbildschirm
+
+### 🐛 Bug Fixes
+
+- **Startseite zeigte höchstens 24 Einträge** - Beim Scrollen werden jetzt alle Einträge nachgeladen
+- **Bildschirmtastatur in der Albumsuche** - Eingaben kamen nicht im Suchfeld an
+- **Fehlende Cover** - Der Player nutzt das Cover von Sonos oder einen Platzhalter, wenn das eigene nicht lädt
+- **PIN** - Falsche Eingaben und fehlgeschlagene Änderungen werden gemeldet; die Einstellungen nennen die tatsächlich erlaubte Länge (4 bis 8 Ziffern)
+- **Farben** - Ionic-Standardfarben überschreiben das eigene Farbschema nicht mehr
+
+### 🔧 Improvements
+
+- **Texte** - Englische Resttexte in den überarbeiteten Ansichten übersetzt
+- **Weniger Last** - Die Uhr löst nicht mehr jede Sekunde eine Prüfung der ganzen App aus; Kacheln laden kleinere Spotify-Cover
+
 ## [2.7.23] - 2026-07-28
 
 ### 🐛 Bug Fixes

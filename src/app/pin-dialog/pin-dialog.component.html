@@ -1,26 +1,23 @@
 <div class="pin-modal">
-  <div class="pin-header">
-    <h2>Enter PIN</h2>
-    <button class="pin-close" (click)="closeModal()">×</button>
+  <div class="pin-side">
+    <button class="round-btn" aria-label="Schließen" (click)="closeModal()">
+      <ion-icon name="close"></ion-icon>
+    </button>
+    <h2>PIN eingeben</h2>
+    <p *ngIf="wrongPin">Die PIN stimmt nicht</p>
+    <div class="pin-dots" [attr.aria-label]="pin.length + ' Ziffern eingegeben'">
+      <span *ngFor="let dot of dots" [class.filled]="dot < pin.length"></span>
+    </div>
   </div>
-  
-  <div class="pin-display">
-    <div class="pin-dots">{{getPinDisplay()}}</div>
-    <div class="pin-counter">{{pin.length}}/12 digits</div>
-  </div>
-  
+
   <div class="pin-keypad">
-    <button class="pin-key" (click)="addDigit('1')">1</button>
-    <button class="pin-key" (click)="addDigit('2')">2</button>
-    <button class="pin-key" (click)="addDigit('3')">3</button>
-    <button class="pin-key" (click)="addDigit('4')">4</button>
-    <button class="pin-key" (click)="addDigit('5')">5</button>
-    <button class="pin-key" (click)="addDigit('6')">6</button>
-    <button class="pin-key" (click)="addDigit('7')">7</button>
-    <button class="pin-key" (click)="addDigit('8')">8</button>
-    <button class="pin-key" (click)="addDigit('9')">9</button>
-    <button class="pin-key pin-action" (click)="clearPin()">⌫</button>
+    <button *ngFor="let digit of digits" class="pin-key" (click)="addDigit(digit)">{{ digit }}</button>
+    <button class="pin-key pin-action" aria-label="Löschen" (click)="clearPin()">
+      <ion-icon name="backspace-outline"></ion-icon>
+    </button>
     <button class="pin-key" (click)="addDigit('0')">0</button>
-    <button class="pin-key pin-action" (click)="checkPinManually()" [disabled]="pin.length < 1">✓</button>
+    <button class="pin-key pin-confirm" aria-label="Fertig" (click)="checkPinManually()" [disabled]="pin.length < 1">
+      <ion-icon name="checkmark"></ion-icon>
+    </button>
   </div>
 </div>

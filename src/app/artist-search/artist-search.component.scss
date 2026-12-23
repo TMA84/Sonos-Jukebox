@@ -1,9 +1,9 @@
 .modern-toolbar {
-  --background: #0f0f1a;
+  --background: #121716;
   --color: var(--text-primary);
 
   @supports (backdrop-filter: blur(1px)) {
-    --background: rgba(15, 15, 26, 0.9);
+    --background: #121716;
     backdrop-filter: var(--blur-background);
     -webkit-backdrop-filter: var(--blur-background);
   }
@@ -23,13 +23,13 @@
   --padding-end: 10px;
   &:hover {
     --color: var(--primary-light);
-    --background: rgba(108, 92, 231, 0.1);
+    --background: rgba(255, 255, 255, 0.1);
   }
 }
 
 .search-container {
   padding: var(--spacing-md);
-  background: var(--background);
+  background: var(--app-bg);
 
   ion-searchbar {
     --background: var(--surface);
@@ -60,7 +60,7 @@
   &:hover {
     transform: translateY(-2px);
     box-shadow: var(--shadow-medium);
-    border-color: rgba(108, 92, 231, 0.3);
+    border-color: rgba(255, 255, 255, 0.3);
   }
 }
 

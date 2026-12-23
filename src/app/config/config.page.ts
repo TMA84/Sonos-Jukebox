@@ -33,6 +33,15 @@ export class ConfigPage implements OnInit {
   availableClients: any[] = [];
   spotifyConfig = { clientId: '', clientSecret: '' };
   sonosConfig = { server: '', port: '' };
+  readonly tabs = [
+    { id: 'library', icon: 'albums', label: 'Bibliothek' },
+    { id: 'clients', icon: 'people', label: 'Profile' },
+    { id: 'speakers', icon: 'volume-high', label: 'Lautsprecher' },
+    { id: 'alarms', icon: 'alarm', label: 'Wecker' },
+    { id: 'schedules', icon: 'time', label: 'Hörzeiten' },
+    { id: 'services', icon: 'cloud', label: 'Dienste' },
+    { id: 'security', icon: 'lock-closed', label: 'PIN' },
+  ];
   selectedTab = 'library';
   showKeyboard = false;
   selectedService = 'spotify';
@@ -60,15 +69,15 @@ export class ConfigPage implements OnInit {
   allCategories = ['audiobook', 'music', 'playlist', 'podcast', 'radioplay', 'radio'];
   weekDayOptions = [
     { value: 'mon', label: 'Mo' },
-    { value: 'tue', label: 'Tu' },
-    { value: 'wed', label: 'We' },
-    { value: 'thu', label: 'Th' },
+    { value: 'tue', label: 'Di' },
+    { value: 'wed', label: 'Mi' },
+    { value: 'thu', label: 'Do' },
     { value: 'fri', label: 'Fr' },
     { value: 'sat', label: 'Sa' },
-    { value: 'sun', label: 'Su' },
+    { value: 'sun', label: 'So' },
   ];
   showManualAdd = false;
-  libraryFilter = 'all';
+  libraryFilter = 'audiobook';
   libCovers: { [key: string]: string } = {};
 
   constructor(
@@ -95,6 +104,41 @@ export class ConfigPage implements OnInit {
     this.loadAlarms();
     this.loadSchedules();
     this.findSpeakers(); // Automatically load speakers on page load
+  }
+
+  get tabTitle(): string {
+    return this.tabs.find(tab => tab.id === this.selectedTab)?.label || '';
+  }
+
+  selectTab(id: string) {
+    this.selectedTab = id;
+    this.showKeyboard = false;
+  }
+
+  // One choice for both: what is listed and what gets added
+  selectLibrary(category: string) {
+    this.clearForm();
+    this.libraryFilter = category;
+    if (category !== 'all') this.setLibraryCategory(category);
+  }
+
+  private async confirmDelete(message: string): Promise<boolean> {
+    const alert = await this.alertController.create({
+      header: 'Wirklich löschen?',
+      message,
+      cssClass: 'dark-alert',
+      buttons: [
+        { text: 'Abbrechen', role: 'cancel' },
+        { text: 'Löschen', role: 'destructive' },
+      ],
+    });
+    await alert.present();
+    return (await alert.onDidDismiss()).role === 'destructive';
+  }
+
+  private async showToast(message: string, color: string) {
+    const toast = await this.toastController.create({ message, color, duration: 2500 });
+    await toast.present();
   }
 
   loadCurrentConfig() {
@@ -192,34 +236,32 @@ export class ConfigPage implements OnInit {
   }
 
   changePin() {
-    if (this.newPin !== this.confirmPin) {
-      console.error('PINs do not match');
-      this.newPin = '';
-      this.confirmPin = '';
-      return;
-    }
     if (!/^\d{4,8}$/.test(this.newPin)) {
-      console.error('PIN must be 4–8 digits');
-      this.newPin = '';
-      this.confirmPin = '';
+      this.showToast('Die neue PIN braucht 4 bis 8 Ziffern', 'danger');
       return;
     }
-    const pinUrl = `${environment.apiUrl}/config/pin`;
+    if (this.newPin !== this.confirmPin) {
+      this.showToast('Die neuen PINs stimmen nicht überein', 'danger');
+      return;
+    }
 
-    this.http.post(pinUrl, { currentPin: this.currentPin, newPin: this.newPin }).subscribe({
-      next: () => {
-        this.currentPin = '';
-        this.newPin = '';
-        this.confirmPin = '';
-        console.log('PIN changed successfully');
-      },
-      error: err => {
-        console.error('Failed to change PIN:', err);
-        this.currentPin = '';
-        this.newPin = '';
-        this.confirmPin = '';
-      },
-    });
+    this.http
+      .post(`${environment.apiUrl}/config/pin`, {
+        currentPin: this.currentPin,
+        newPin: this.newPin,
+      })
+      .subscribe({
+        next: () => {
+          this.currentPin = '';
+          this.newPin = '';
+          this.confirmPin = '';
+          this.showToast('PIN geändert', 'success');
+        },
+        error: () => {
+          this.currentPin = '';
+          this.showToast('PIN nicht geändert. Stimmt die aktuelle PIN?', 'danger');
+        },
+      });
   }
 
   getSpeakerName(speaker: any): string {
@@ -232,12 +274,9 @@ export class ConfigPage implements OnInit {
   }
 
   getSpeakerDetails(speaker: any): string {
-    const playerName = speaker.coordinator?.playerName || 'Unknown Player';
-    const currentTrack = speaker.coordinator?.state?.currentTrack;
-    const trackInfo = currentTrack?.artist
-      ? `${currentTrack.artist} - ${currentTrack.title}`
-      : 'No track playing';
-    return `${playerName} - ${trackInfo}`;
+    const track = speaker.coordinator?.state?.currentTrack;
+    if (!track?.title) return 'Gerade läuft nichts';
+    return track.artist ? `${track.artist}: ${track.title}` : track.title;
   }
 
   loadFullConfig() {
@@ -303,7 +342,7 @@ export class ConfigPage implements OnInit {
           // Clear cache to force reload of updated name
           this.clientService['clientNameCache'] = null;
           const toast = await this.toastController.create({
-            message: 'Client name saved successfully',
+            message: 'Profil gespeichert',
             duration: 2000,
             color: 'success',
           });
@@ -312,7 +351,7 @@ export class ConfigPage implements OnInit {
         error: async err => {
           console.error('Failed to save client name:', err);
           const toast = await this.toastController.create({
-            message: 'Failed to save client name',
+            message: 'Profil konnte nicht gespeichert werden',
             duration: 2000,
             color: 'danger',
           });
@@ -346,7 +385,7 @@ export class ConfigPage implements OnInit {
     this.loadSchedules(); // Reload schedules for new client
 
     const toast = await this.toastController.create({
-      message: 'Client switched successfully',
+      message: 'Profil gewechselt',
       duration: 2000,
       color: 'success',
     });
@@ -405,6 +444,11 @@ export class ConfigPage implements OnInit {
 
   setActiveInput(inputName: string) {
     this.activeInput = inputName;
+    if (!this.kioskService.isKioskMode) return;
+    this.showKeyboard = true;
+    // The keyboard covers the lower half, keep the field in sight
+    const field = document.activeElement;
+    setTimeout(() => field?.scrollIntoView({ block: 'center' }), 50);
   }
 
   addKey(key: string) {
@@ -484,9 +528,10 @@ export class ConfigPage implements OnInit {
   }
 
   async deleteClient(clientId: string) {
+    if (!(await this.confirmDelete(`Profil „${this.getClientName(clientId)}“ mit seiner Bibliothek`))) return;
     if (clientId === this.clientId) {
       const toast = await this.toastController.create({
-        message: 'Cannot delete currently selected client',
+        message: 'Das aktive Profil kann nicht gelöscht werden',
         duration: 2000,
         color: 'warning',
       });
@@ -501,7 +546,7 @@ export class ConfigPage implements OnInit {
         console.log('Client deleted:', response);
         this.loadClients();
         const toast = await this.toastController.create({
-          message: 'Client deleted successfully',
+          message: 'Profil gelöscht',
           duration: 2000,
           color: 'success',
         });
@@ -510,7 +555,7 @@ export class ConfigPage implements OnInit {
       error: async err => {
         console.error('Failed to delete client:', err);
         const toast = await this.toastController.create({
-          message: 'Failed to delete client',
+          message: 'Profil konnte nicht gelöscht werden',
           duration: 2000,
           color: 'danger',
         });
@@ -545,7 +590,7 @@ export class ConfigPage implements OnInit {
           this.loadLibraryItems(); // Load library for new client
 
           const toast = await this.toastController.create({
-            message: 'Client created successfully',
+            message: 'Profil angelegt',
             duration: 2000,
             color: 'success',
           });
@@ -554,7 +599,7 @@ export class ConfigPage implements OnInit {
         error: async err => {
           console.error('Failed to create client:', err);
           const toast = await this.toastController.create({
-            message: 'Failed to create client',
+            message: 'Profil konnte nicht angelegt werden',
             duration: 2000,
             color: 'danger',
           });
@@ -672,7 +717,9 @@ export class ConfigPage implements OnInit {
     this.editingIndex = -1;
   }
 
-  removeFromLibrary(index: number) {
+  async removeFromLibrary(index: number) {
+    if (!(await this.confirmDelete(`„${this.libraryItems[index].title}“`))) return;
+    this.clearForm();
     const deleteUrl = `${environment.apiUrl}/delete`;
     this.http
       .post(deleteUrl, {
@@ -817,8 +864,8 @@ export class ConfigPage implements OnInit {
     switch (this.searchType) {
       case 'album':    return 'Albums';
       case 'artist':   return 'Artists';
-      case 'podcast':  return 'Podcasts';
-      case 'audiobook': return 'Audiobooks';
+      case 'podcast':  return 'Podcast';
+      case 'audiobook': return 'Hörbuch';
       default:         return 'Content';
     }
   }
@@ -1017,7 +1064,7 @@ export class ConfigPage implements OnInit {
         next: async response => {
           console.log('Speaker selection setting saved:', response);
           const toast = await this.toastController.create({
-            message: 'Speaker selection setting saved',
+            message: 'Gespeichert',
             duration: 2000,
             color: 'success',
           });
@@ -1026,7 +1073,7 @@ export class ConfigPage implements OnInit {
         error: async error => {
           console.error('Error saving speaker selection setting:', error);
           const toast = await this.toastController.create({
-            message: 'Error saving speaker selection setting',
+            message: 'Speichern hat nicht geklappt',
             duration: 2000,
             color: 'danger',
           });
@@ -1050,7 +1097,7 @@ export class ConfigPage implements OnInit {
         next: async response => {
           console.log('Alarm clock setting saved:', response);
           const toast = await this.toastController.create({
-            message: 'Alarm clock setting saved',
+            message: 'Gespeichert',
             duration: 2000,
             color: 'success',
           });
@@ -1059,7 +1106,7 @@ export class ConfigPage implements OnInit {
         error: async err => {
           console.error('Failed to save speaker selection setting:', err);
           const toast = await this.toastController.create({
-            message: 'Failed to save speaker selection setting',
+            message: 'Speichern hat nicht geklappt',
             duration: 2000,
             color: 'danger',
           });
@@ -1084,7 +1131,7 @@ export class ConfigPage implements OnInit {
         next: async response => {
           console.log('Kiosk mode setting saved:', response);
           const toast = await this.toastController.create({
-            message: this.kioskMode ? 'Kiosk mode enabled' : 'Kiosk mode disabled',
+            message: this.kioskMode ? 'Kiosk-Modus ist an' : 'Kiosk-Modus ist aus',
             duration: 2000,
             color: 'success',
           });
@@ -1093,7 +1140,7 @@ export class ConfigPage implements OnInit {
         error: async err => {
           console.error('Failed to save kiosk mode setting:', err);
           const toast = await this.toastController.create({
-            message: 'Failed to save kiosk mode setting',
+            message: 'Speichern hat nicht geklappt',
             duration: 2000,
             color: 'danger',
           });
@@ -1117,8 +1164,8 @@ export class ConfigPage implements OnInit {
         next: async response => {
           const toast = await this.toastController.create({
             message: this.enableContentSearch
-              ? 'Content search enabled'
-              : 'Content search disabled',
+              ? 'Hinzufügen erlaubt'
+              : 'Hinzufügen gesperrt',
             duration: 2000,
             color: 'success',
           });
@@ -1126,7 +1173,7 @@ export class ConfigPage implements OnInit {
         },
         error: async err => {
           const toast = await this.toastController.create({
-            message: 'Failed to save radio search setting',
+            message: 'Speichern hat nicht geklappt',
             duration: 2000,
             color: 'danger',
           });
@@ -1218,11 +1265,11 @@ export class ConfigPage implements OnInit {
 
   getCategoryLabel(cat: string): string {
     const labels = {
-      audiobook: 'Audiobooks',
-      music: 'Music',
-      playlist: 'Playlists',
-      podcast: 'Podcasts',
-      radioplay: 'Radio Plays',
+      audiobook: 'Hörbuch',
+      music: 'Musik',
+      playlist: 'Playlist',
+      podcast: 'Podcast',
+      radioplay: 'Hörspiel',
       radio: 'Radio',
     };
     return labels[cat] || cat;
@@ -1241,7 +1288,7 @@ export class ConfigPage implements OnInit {
 
   async openClientPicker() {
     const alert = await this.alertController.create({
-      header: 'Select Client',
+      header: 'Profil wählen',
       cssClass: 'client-picker-alert',
       inputs: this.availableClients.map(client => ({
         type: 'radio' as const,
@@ -1250,7 +1297,7 @@ export class ConfigPage implements OnInit {
         checked: client.id === this.selectedClientId,
       })),
       buttons: [
-        { text: 'Cancel', role: 'cancel' },
+        { text: 'Abbrechen', role: 'cancel' },
         {
           text: 'OK',
           handler: (selectedId: string) => {
@@ -1338,7 +1385,7 @@ export class ConfigPage implements OnInit {
           next: async () => {
             this.loadAlarms();
             const toast = await this.toastController.create({
-              message: 'Alarm created successfully',
+              message: 'Wecker angelegt',
               duration: 2000,
               color: 'success',
             });
@@ -1347,7 +1394,7 @@ export class ConfigPage implements OnInit {
           error: async err => {
             console.error('Failed to create alarm:', err);
             const toast = await this.toastController.create({
-              message: 'Failed to create alarm',
+              message: 'Wecker konnte nicht angelegt werden',
               duration: 2000,
               color: 'danger',
             });
@@ -1376,7 +1423,7 @@ export class ConfigPage implements OnInit {
           next: async () => {
             this.loadAlarms();
             const toast = await this.toastController.create({
-              message: 'Alarm updated successfully',
+              message: 'Wecker geändert',
               duration: 2000,
               color: 'success',
             });
@@ -1385,7 +1432,7 @@ export class ConfigPage implements OnInit {
           error: async err => {
             console.error('Failed to update alarm:', err);
             const toast = await this.toastController.create({
-              message: 'Failed to update alarm',
+              message: 'Wecker konnte nicht geändert werden',
               duration: 2000,
               color: 'danger',
             });
@@ -1399,13 +1446,14 @@ export class ConfigPage implements OnInit {
   }
 
   async deleteAlarm(alarm: Alarm) {
+    if (!(await this.confirmDelete(`Wecker um ${alarm.time} Uhr`))) return;
     if (!alarm.id) return;
 
     this.alarmService.deleteAlarm(alarm.id).subscribe({
       next: async () => {
         this.loadAlarms();
         const toast = await this.toastController.create({
-          message: 'Alarm deleted successfully',
+          message: 'Wecker gelöscht',
           duration: 2000,
           color: 'success',
         });
@@ -1414,7 +1462,7 @@ export class ConfigPage implements OnInit {
       error: async err => {
         console.error('Failed to delete alarm:', err);
         const toast = await this.toastController.create({
-          message: 'Failed to delete alarm',
+          message: 'Wecker konnte nicht gelöscht werden',
           duration: 2000,
           color: 'danger',
         });
@@ -1439,12 +1487,12 @@ export class ConfigPage implements OnInit {
 
   getAlarmDaysText(alarm: Alarm): string {
     if (alarm.days.length === 0) {
-      return 'One time';
+      return 'Einmalig';
     }
     if (alarm.days.length === 7) {
-      return 'Every day';
+      return 'Jeden Tag';
     }
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
     return alarm.days.map(d => dayNames[d]).join(', ');
   }
 }

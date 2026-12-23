@@ -1,76 +1,53 @@
-<div class="search-modal">
-  <!-- Header -->
-  <div class="search-header">
-    <div class="header-left">
-      <ion-icon [name]="icon" class="header-icon"></ion-icon>
-      <h2>{{ title }}</h2>
-    </div>
-    <div class="header-actions">
-      <button class="icon-btn" (click)="toggleKeyboard()">
-        <ion-icon [name]="showKeyboard ? 'keypad' : 'keypad-outline'"></ion-icon>
+<div class="sheet">
+  <div class="sheet-header">
+    <button class="round-btn" aria-label="Schließen" (click)="closeModal()">
+      <ion-icon name="close"></ion-icon>
+    </button>
+    <label class="search-field">
+      <ion-icon name="search"></ion-icon>
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (input)="onSearchInput()"
+        (focus)="showKeyboard = showKeyboard || kioskService.isKioskMode"
+        [placeholder]="placeholder"
+        [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+      />
+      <button *ngIf="searchTerm" aria-label="Eingabe löschen" (click)="clearSearch()">
+        <ion-icon name="close-circle"></ion-icon>
       </button>
-      <button class="icon-btn" (click)="closeModal()">
-        <ion-icon name="close"></ion-icon>
-      </button>
-    </div>
-  </div>
-
-  <!-- Search Input -->
-  <div class="search-input-row">
-    <ion-icon name="search-outline" class="search-icon"></ion-icon>
-    <input
-      type="text"
-      [(ngModel)]="searchTerm"
-      (input)="onSearchInput()"
-      [placeholder]="placeholder"
-      class="search-input"
-      [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
-    />
-    <button class="clear-btn" *ngIf="searchTerm" (click)="clearSearch()">
-      <ion-icon name="close-circle"></ion-icon>
+    </label>
+    <button class="round-btn" aria-label="Bildschirmtastatur" (click)="toggleKeyboard()">
+      <ion-icon [name]="showKeyboard ? 'keypad' : 'keypad-outline'"></ion-icon>
     </button>
   </div>
 
-  <!-- Results -->
-  <div class="results-area" [class.keyboard-open]="showKeyboard">
-    >
-    <!-- Loading -->
-    <div class="search-status" *ngIf="isSearching">
-      <ion-spinner></ion-spinner>
-      <span>Searching...</span>
+  <div class="sheet-body" [class.keyboard-visible]="showKeyboard">
+    <div class="media-state" *ngIf="isSearching"><ion-spinner name="crescent"></ion-spinner></div>
+
+    <div class="media-grid" *ngIf="results.length > 0 && !isSearching">
+      <button class="result" *ngFor="let item of results" (click)="selectResult(item)">
+        <span class="result-cover">
+          <img
+            [src]="item.image || 'assets/images/nocover.png'"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onerror="this.onerror = null; this.src = 'assets/images/nocover.png'"
+          />
+          <ion-icon name="add"></ion-icon>
+        </span>
+        <span class="result-title">{{ item.title }}</span>
+        <span class="result-subtitle">{{ item.subtitle }}</span>
+      </button>
     </div>
 
-    <!-- Results List -->
-    <div class="result-list" *ngIf="results.length > 0 && !isSearching">
-      <div class="result-item" *ngFor="let item of results" (click)="selectResult(item)">
-        <img
-          [src]="item.image || 'assets/images/nocover.png'"
-          [alt]="item.title"
-          class="result-thumb"
-          onerror="this.src = 'assets/images/nocover.png'"
-        />
-        <div class="result-info">
-          <span class="result-title">{{ item.title }}</span>
-          <span class="result-subtitle" *ngIf="item.subtitle">{{ item.subtitle }}</span>
-        </div>
-        <ion-icon name="add-circle" class="result-add"></ion-icon>
-      </div>
-    </div>
-
-    <!-- Empty State -->
-    <div class="search-status" *ngIf="searchTerm && !isSearching && results.length === 0">
-      <ion-icon name="search-outline" class="empty-icon"></ion-icon>
-      <span>No results for "{{ searchTerm }}"</span>
-    </div>
-
-    <!-- Initial State -->
-    <div class="search-status" *ngIf="!searchTerm && !isSearching">
-      <ion-icon [name]="icon" class="empty-icon"></ion-icon>
-      <span>Type to search</span>
+    <div class="media-state" *ngIf="!isSearching && results.length === 0">
+      <ion-icon [name]="icon + '-outline'"></ion-icon>
+      <p>{{ searchTerm ? 'Nichts gefunden für „' + searchTerm + '“' : title }}</p>
     </div>
   </div>
 
-  <!-- Virtual Keyboard -->
   <app-virtual-keyboard
     [isVisible]="showKeyboard"
     (keyPress)="addKey($event)"

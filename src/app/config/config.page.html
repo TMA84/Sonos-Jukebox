@@ -1,689 +1,573 @@
-<ion-header class="modern-header">
-  <ion-toolbar class="modern-toolbar">
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/home"></ion-back-button>
-    </ion-buttons>
-    <!-- Tab Navigation -->
-    <ion-segment [(ngModel)]="selectedTab" scrollable="true">
-      <ion-segment-button value="library">
-        <ion-icon name="library-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button value="clients">
-        <ion-icon name="people-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button value="speakers">
-        <ion-icon name="volume-high-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button value="alarms">
-        <ion-icon name="alarm-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button value="schedules">
-        <ion-icon name="time-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button value="services">
-        <ion-icon name="settings-outline"></ion-icon>
-      </ion-segment-button>
-      <ion-segment-button value="security">
-        <ion-icon name="lock-closed-outline"></ion-icon>
-      </ion-segment-button>
-    </ion-segment>
+<nav class="rail" aria-label="Einstellungen">
+  <button
+    *ngFor="let tab of tabs"
+    [class.selected]="tab.id === selectedTab"
+    [attr.aria-pressed]="tab.id === selectedTab"
+    (click)="selectTab(tab.id)"
+  >
+    <ion-icon
+      [name]="tab.id === selectedTab ? tab.icon : tab.icon + '-outline'"
+      aria-hidden="true"
+    ></ion-icon>
+    {{ tab.label }}
+  </button>
+</nav>
 
-    <ion-buttons slot="end">
-      <div class="header-end">
-        <button
-          class="client-dropdown-btn"
-          *ngIf="availableClients.length > 1 && (selectedTab === 'clients' || selectedTab === 'speakers' || selectedTab === 'library' || selectedTab === 'alarms' || selectedTab === 'schedules')"
-          (click)="openClientPicker()"
-        >
-          <span>{{ getClientName(selectedClientId) }}</span>
-          <ion-icon name="chevron-down"></ion-icon>
-        </button>
-        <span
-          class="header-client-name"
-          *ngIf="clientName && (selectedTab === 'services' || selectedTab === 'security')"
-          >{{clientName}}</span
-        >
-        <button class="header-icon-btn" (click)="toggleKeyboard()">
-          <ion-icon name="{{showKeyboard ? 'keypad' : 'keypad-outline'}}"></ion-icon>
-        </button>
-      </div>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
+<div class="page-header">
+  <button class="round-btn" aria-label="Zurück" routerLink="/home">
+    <ion-icon name="arrow-back"></ion-icon>
+  </button>
+  <h1>{{ tabTitle }}</h1>
+  <button
+    class="client"
+    *ngIf="availableClients.length > 1 && selectedTab !== 'services' && selectedTab !== 'security'"
+    (click)="openClientPicker()"
+  >
+    <span>{{ getClientName(selectedClientId) }}</span>
+    <ion-icon name="chevron-down"></ion-icon>
+  </button>
+  <button class="round-btn" aria-label="Bildschirmtastatur" (click)="toggleKeyboard()">
+    <ion-icon [name]="showKeyboard ? 'keypad' : 'keypad-outline'"></ion-icon>
+  </button>
+</div>
 
 <ion-content [class.keyboard-visible]="showKeyboard">
-  <div [ngSwitch]="selectedTab">
-    <!-- Clients Tab -->
-    <div *ngSwitchCase="'clients'">
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Current Client</span>
-          <span class="section-badge">{{ clientId }}</span>
+  <div class="body" [ngSwitch]="selectedTab">
+    <ng-container *ngSwitchCase="'library'">
+      <div class="lib-bar">
+        <div class="pills">
+          <button
+            *ngFor="let cat of allCategories"
+            class="pill"
+            [class.active]="libraryFilter === cat"
+            (click)="selectLibrary(cat)"
+          >
+            {{ getCategoryLabel(cat) }}
+          </button>
+          <button
+            class="pill"
+            [class.active]="libraryFilter === 'all'"
+            (click)="selectLibrary('all')"
+          >
+            Alle {{ libraryItems.length }}
+          </button>
         </div>
-        <div class="cfg-row">
-          <input
-            type="text"
-            [(ngModel)]="clientName"
-            placeholder="Client name"
-            class="cfg-input"
-            (focus)="setActiveInput('clientName')"
-           
-           
-          />
-          <button class="cfg-btn primary" (click)="saveClientName()" [disabled]="!clientName">
-            Save
+        <div class="add-row" *ngIf="libraryFilter !== 'all'">
+          <button class="accent-btn" (click)="openUnifiedSearch()">
+            {{ getCategoryLabel(libraryCategory) }} hinzufügen
+          </button>
+          <button
+            class="pill"
+            *ngIf="librarySource !== 'tunein'"
+            [class.active]="showManualAdd"
+            (click)="showManualAdd = !showManualAdd"
+          >
+            Von Hand eintragen
           </button>
         </div>
       </div>
-
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">All Clients</span>
-          <span class="section-badge">{{ availableClients.length }}</span>
-        </div>
-        <div class="cfg-list">
-          <div
-            class="cfg-list-item"
-            *ngFor="let client of availableClients"
-            [class.active]="client.id === clientId"
-          >
-            <div class="cfg-list-info">
-              <span class="cfg-list-title">{{ client.name }}</span>
-              <span class="cfg-list-meta">{{ client.id }}</span>
-            </div>
+      <div
+        class="group"
+        *ngIf="showManualAdd && editingIndex < 0 && librarySource !== 'tunein' && libraryFilter !== 'all'"
+      >
+        <div class="row">
+          <div class="text"><strong>Quelle</strong></div>
+          <div class="pills">
             <button
-              class="lib-action-btn danger"
-              (click)="deleteClient(client.id)"
-              [disabled]="client.id === clientId"
+              class="pill"
+              [class.active]="librarySource === 'spotify'"
+              [disabled]="!serviceConfigured.spotify"
+              (click)="setLibrarySource('spotify')"
             >
-              <ion-icon name="trash-outline"></ion-icon>
+              Spotify
+            </button>
+            <button
+              class="pill"
+              [class.active]="librarySource === 'library'"
+              (click)="setLibrarySource('library')"
+            >
+              Lokal
             </button>
           </div>
-          <div class="cfg-empty" *ngIf="availableClients.length === 0">No clients configured</div>
+        </div>
+        <div class="row">
+          <div class="text"><strong>Suchen nach</strong></div>
+          <div class="pills">
+            <button
+              class="pill"
+              [class.active]="searchType === 'album'"
+              (click)="setSearchType('album')"
+            >
+              Alben
+            </button>
+            <button
+              class="pill"
+              [class.active]="searchType === 'artist'"
+              (click)="setSearchType('artist')"
+            >
+              Künstler
+            </button>
+            <button
+              class="pill"
+              [class.active]="searchType === 'podcast'"
+              [disabled]="librarySource !== 'spotify'"
+              (click)="setSearchType('podcast')"
+            >
+              Podcasts
+            </button>
+            <button
+              class="pill"
+              [class.active]="searchType === 'audiobook'"
+              [disabled]="librarySource !== 'spotify'"
+              (click)="setSearchType('audiobook')"
+            >
+              Hörbücher
+            </button>
+          </div>
+        </div>
+        <div class="row">
+          <input
+            type="text"
+            [(ngModel)]="libraryArtist"
+            placeholder="Künstler"
+            aria-label="Künstler"
+            (focus)="setActiveInput('libraryArtist')"
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+          /><input
+            type="text"
+            [(ngModel)]="libraryTitle"
+            placeholder="Titel"
+            aria-label="Titel"
+            (focus)="setActiveInput('libraryTitle')"
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+          /><button
+            class="accent-btn"
+            (click)="addToLibrary()"
+            [disabled]="!libraryArtist || !libraryTitle"
+          >
+            Hinzufügen
+          </button>
         </div>
       </div>
+      <div class="media-grid">
+        <ng-container *ngFor="let item of filteredLibraryItems">
+          <button
+            class="item"
+            *ngIf="editingIndex !== getOriginalIndex(item)"
+            (click)="editLibraryItem(getOriginalIndex(item))"
+          >
+            <img
+              [src]="libCovers[item.id || item.title] || item.cover || 'assets/images/nocover.png'"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onerror="
+                this.onerror = null;
+                this.src = 'assets/images/nocover.png';
+              "
+            />
+            <strong>{{ item.title }}</strong><span>{{ item.artist }}</span>
+          </button>
+          <div class="group editor" *ngIf="editingIndex === getOriginalIndex(item)">
+            <label class="field"
+              ><span>Titel</span
+              ><input
+                type="text"
+                [(ngModel)]="libraryTitle"
+                placeholder="Titel"
+                aria-label="Titel"
+                (focus)="setActiveInput('libraryTitle')"
+                [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+            /></label>
+            <label class="field"
+              ><span>Künstler</span
+              ><input
+                type="text"
+                [(ngModel)]="libraryArtist"
+                placeholder="Künstler"
+                aria-label="Künstler"
+                (focus)="setActiveInput('libraryArtist')"
+                [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+            /></label>
+            <div class="row">
+              <button class="accent-btn" (click)="addToLibrary()" [disabled]="!libraryTitle">
+                Speichern
+              </button>
+              <button class="pill" (click)="clearForm()">Abbrechen</button>
+              <button class="pill" (click)="removeFromLibrary(editingIndex)">Löschen</button>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+      <div class="media-state" *ngIf="filteredLibraryItems.length === 0">
+        <ion-icon name="albums-outline"></ion-icon>
+        <p>Hier ist noch nichts</p>
+      </div>
+    </ng-container>
 
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Create New Client</span>
+    <ng-container *ngSwitchCase="'clients'">
+      <div class="group">
+        <div class="row" *ngFor="let client of availableClients">
+          <div class="text">
+            <strong>{{ client.name }}</strong
+            ><span *ngIf="client.id === clientId">Wird gerade bearbeitet</span>
+          </div>
+          <button
+            class="round-btn"
+            aria-label="Profil löschen"
+            *ngIf="client.id !== clientId"
+            (click)="deleteClient(client.id)"
+          >
+            <ion-icon name="trash-outline"></ion-icon>
+          </button>
         </div>
-        <div class="cfg-row">
+        <div class="row">
           <input
             type="text"
             [(ngModel)]="newClientName"
-            placeholder="New client name"
-            class="cfg-input"
+            placeholder="Name des neuen Profils"
+            aria-label="Name des neuen Profils"
             (focus)="setActiveInput('newClientName')"
-           
-           
-          />
-          <button class="cfg-btn primary" (click)="createNewClient()" [disabled]="!newClientName">
-            <ion-icon name="add"></ion-icon> Create
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+          /><button class="accent-btn" (click)="createNewClient()" [disabled]="!newClientName">
+            Anlegen
           </button>
         </div>
       </div>
-
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Display</span>
+      <h2>{{ getClientName(clientId) }}</h2>
+      <div class="group">
+        <div class="row">
+          <input
+            type="text"
+            [(ngModel)]="clientName"
+            placeholder="Name des Profils"
+            aria-label="Name des Profils"
+            (focus)="setActiveInput('clientName')"
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+          /><button class="accent-btn" (click)="saveClientName()" [disabled]="!clientName">
+            Umbenennen
+          </button>
         </div>
-        <div class="cfg-toggle-row">
-          <span>Kiosk Mode</span>
-          <ion-toggle [(ngModel)]="kioskMode" (ionChange)="saveKioskModeSetting()"></ion-toggle>
-        </div>
-        <span class="cfg-hint"
-          >Blocks system keyboard and auto-opens virtual keyboard on focus</span
-        >
-      </div>
-
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">User Permissions</span>
-        </div>
-        <div class="cfg-toggle-row">
-          <span>Allow Content Search</span>
+        <div class="row">
+          <div class="text">
+            <strong>Kiosk-Modus</strong
+            ><span>Sperrt die Systemtastatur und öffnet stattdessen die eigene</span>
+          </div>
           <ion-toggle
+            aria-label="Kiosk-Modus"
+            [(ngModel)]="kioskMode"
+            (ionChange)="saveKioskModeSetting()"
+          ></ion-toggle>
+        </div>
+        <div class="row">
+          <div class="text">
+            <strong>Neues hinzufügen erlauben</strong
+            ><span>Auf der Startseite lässt sich nach neuer Musik suchen</span>
+          </div>
+          <ion-toggle
+            aria-label="Neues hinzufügen erlauben"
             [(ngModel)]="enableContentSearch"
             (ionChange)="saveContentSearchSetting()"
           ></ion-toggle>
         </div>
-        <span class="cfg-hint"
-          >Allows users to search radio, music, audiobooks and podcasts from the home screen</span
-        >
       </div>
-    </div>
+    </ng-container>
 
-    <!-- Speakers Tab -->
-    <div *ngSwitchCase="'speakers'">
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Player Settings</span>
+    <ng-container *ngSwitchCase="'speakers'">
+      <div class="group">
+        <div class="row">
+          <div class="text">
+            <strong>Schlaf-Timer</strong
+            ><span
+              >{{ sleepTimer ? 'Die Musik stoppt nach dieser Zeit' : 'Die Musik läuft ohne
+              Begrenzung' }}</span
+            >
+          </div>
+          <button
+            class="round-btn"
+            aria-label="Kürzer"
+            [disabled]="sleepTimer <= 0"
+            (click)="decrementTimer()"
+          >
+            <ion-icon name="remove"></ion-icon>
+          </button>
+          <span class="timer">{{ sleepTimer ? sleepTimer + ' Min.' : 'Aus' }}</span>
+          <button
+            class="round-btn"
+            aria-label="Länger"
+            [disabled]="sleepTimer >= 180"
+            (click)="incrementTimer()"
+          >
+            <ion-icon name="add"></ion-icon>
+          </button>
         </div>
-        <div class="cfg-toggle-row">
-          <span>Enable Speaker Selection</span>
+        <div class="row">
+          <div class="text">
+            <strong>Lautsprecherwahl im Player</strong
+            ><span>Der Lautsprecher lässt sich beim Hören wechseln</span>
+          </div>
           <ion-toggle
+            aria-label="Lautsprecherwahl im Player"
             [(ngModel)]="enableSpeakerSelection"
             (ionChange)="saveSpeakerSelectionSetting()"
           ></ion-toggle>
         </div>
       </div>
-
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Sonos Speakers</span>
-          <button class="cfg-btn primary compact" (click)="findSpeakers()" [disabled]="isLoading">
-            <ion-icon name="search-outline"></ion-icon> Find
-          </button>
-        </div>
-
-        <div class="cfg-loading" *ngIf="isLoading">
-          <ion-spinner></ion-spinner>
-          <span>Searching...</span>
-        </div>
-
-        <div class="cfg-list" *ngIf="speakers.length > 0 && !isLoading">
-          <div
-            class="cfg-list-item"
-            *ngFor="let speaker of speakers"
-            [class.active]="selectedSpeaker === getSpeakerName(speaker)"
-            (click)="selectSpeaker(getSpeakerName(speaker))"
+      <div class="title-row">
+        <h2>Lautsprecher für dieses Profil</h2>
+        <button class="pill" (click)="findSpeakers()" [disabled]="isLoading">Neu suchen</button>
+      </div>
+      <div class="media-state" *ngIf="isLoading"><ion-spinner name="crescent"></ion-spinner></div>
+      <div class="group" *ngIf="speakers.length > 0 && !isLoading">
+        <button
+          class="row"
+          *ngFor="let speaker of speakers"
+          [attr.aria-pressed]="selectedSpeaker === getSpeakerName(speaker)"
+          (click)="selectSpeaker(getSpeakerName(speaker))"
+        >
+          <span class="text"
+            ><strong>{{ getSpeakerName(speaker) }}</strong
+            ><span>{{ getSpeakerDetails(speaker) }}</span></span
           >
-            <div class="speaker-radio">
-              <div
-                class="radio-dot"
-                [class.selected]="selectedSpeaker === getSpeakerName(speaker)"
-              ></div>
-            </div>
-            <div class="cfg-list-info">
-              <span class="cfg-list-title">{{ getSpeakerName(speaker) }}</span>
-              <span class="cfg-list-meta">{{ getSpeakerDetails(speaker) }}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="cfg-empty" *ngIf="speakers.length === 0 && !isLoading">
-          No speakers found. Make sure node-sonos-http-api is running.
-        </div>
+          <ion-icon
+            class="check"
+            *ngIf="selectedSpeaker === getSpeakerName(speaker)"
+            name="checkmark-circle"
+          ></ion-icon>
+        </button>
       </div>
-
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Sleep Timer</span>
-          <span class="section-badge highlight">{{ sleepTimer }} min</span>
-        </div>
-        <div class="timer-row">
-          <button class="timer-btn" (click)="decrementTimer()" [disabled]="sleepTimer <= 0">
-            <ion-icon name="remove"></ion-icon>
-          </button>
-          <div class="timer-bar">
-            <div class="timer-fill" [style.width.%]="(sleepTimer / 180) * 100"></div>
-          </div>
-          <button class="timer-btn" (click)="incrementTimer()" [disabled]="sleepTimer >= 180">
-            <ion-icon name="add"></ion-icon>
-          </button>
-        </div>
-        <span class="cfg-hint" *ngIf="sleepTimer > 0">Pauses after {{ sleepTimer }} minutes</span>
-        <span class="cfg-hint" *ngIf="sleepTimer === 0">Sleep timer disabled</span>
+      <div class="media-state" *ngIf="speakers.length === 0 && !isLoading">
+        <ion-icon name="volume-mute-outline"></ion-icon>
+        <p>Keine Lautsprecher gefunden. Prüfe unter „Dienste“ die Sonos-Verbindung.</p>
       </div>
-    </div>
+    </ng-container>
 
-    <!-- Alarms Tab -->
-    <div *ngSwitchCase="'alarms'">
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Alarm Clock</span>
+    <ng-container *ngSwitchCase="'alarms'">
+      <div class="group">
+        <div class="row">
+          <div class="text">
+            <strong>Wecker auf der Startseite</strong><span>Zeigt dort das Wecker-Symbol</span>
+          </div>
           <ion-toggle
+            aria-label="Wecker auf der Startseite"
             [(ngModel)]="enableAlarmClock"
             (ionChange)="saveAlarmClockSetting()"
           ></ion-toggle>
         </div>
-
-        <button
-          class="lib-search-btn"
-          style="width: 100%; margin-bottom: 6px"
-          (click)="createNewAlarm()"
-        >
-          <ion-icon name="add-outline"></ion-icon>
-          Create New Alarm
-        </button>
-
-        <div class="cfg-list" *ngIf="alarms.length > 0">
-          <div class="cfg-list-item" *ngFor="let alarm of alarms" [class.disabled]="!alarm.enabled">
-            <div class="alarm-time-col">
-              <span class="alarm-time">{{ alarm.time }}</span>
-            </div>
-            <div class="cfg-list-info" (click)="editAlarm(alarm)">
-              <span class="cfg-list-title">{{ alarm.name }}</span>
-              <span class="cfg-list-meta"
-                >{{ getAlarmDaysText(alarm) }}<span *ngIf="alarm.mediaTitle">
-                  · {{ alarm.mediaTitle }}</span
-                ></span
-              >
-            </div>
-            <div class="alarm-actions">
-              <ion-toggle
-                [(ngModel)]="alarm.enabled"
-                (ionChange)="toggleAlarmEnabled(alarm)"
-              ></ion-toggle>
-              <button class="lib-action-btn" (click)="editAlarm(alarm)">
-                <ion-icon name="create-outline"></ion-icon>
-              </button>
-              <button class="lib-action-btn danger" (click)="deleteAlarm(alarm)">
-                <ion-icon name="trash-outline"></ion-icon>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="cfg-empty" *ngIf="alarms.length === 0">No alarms configured</div>
       </div>
-    </div>
-
-    <!-- Schedules Tab -->
-    <div *ngSwitchCase="'schedules'">
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Content Schedules</span>
-        </div>
-        <span class="cfg-hint"
-          >Set time windows when categories are available. Categories without a schedule are always
-          available.</span
-        >
+      <div class="title-row">
+        <h2>Gestellte Wecker</h2>
+        <button class="accent-btn" (click)="createNewAlarm()">Neuer Wecker</button>
       </div>
-
-      <div class="tab-section" *ngFor="let cat of allCategories">
-        <div class="section-header">
-          <span class="section-label">
-            <ion-icon [name]="getCategoryIcon(cat)"></ion-icon>
-            {{ getCategoryLabel(cat) }}
-          </span>
-          <button
-            class="cfg-btn primary compact"
-            *ngIf="!getSchedule(cat)"
-            (click)="addSchedule(cat)"
-          >
-            <ion-icon name="add"></ion-icon> Add
+      <div class="group" *ngIf="alarms.length > 0">
+        <div class="row" *ngFor="let alarm of alarms">
+          <button class="alarm" (click)="editAlarm(alarm)" [class.off]="!alarm.enabled">
+            <span class="time">{{ alarm.time }}</span
+            ><span class="text"
+              ><strong>{{ getAlarmDaysText(alarm) }}</strong
+              ><span>{{ alarm.mediaTitle || alarm.name }}</span></span
+            >
           </button>
-          <button
-            class="cfg-btn compact"
-            style="color: var(--danger)"
-            *ngIf="getSchedule(cat)"
-            (click)="removeSchedule(cat)"
-          >
+          <button class="round-btn" aria-label="Wecker löschen" (click)="deleteAlarm(alarm)">
             <ion-icon name="trash-outline"></ion-icon>
           </button>
+          <ion-toggle
+            aria-label="Wecker an"
+            [(ngModel)]="alarm.enabled"
+            (ionChange)="toggleAlarmEnabled(alarm)"
+          ></ion-toggle>
         </div>
-        <div *ngIf="getSchedule(cat)" class="schedule-row">
-          <div class="time-inputs">
+      </div>
+      <div class="media-state" *ngIf="alarms.length === 0">
+        <ion-icon name="alarm-outline"></ion-icon>
+        <p>Noch kein Wecker gestellt</p>
+      </div>
+    </ng-container>
+
+    <ng-container *ngSwitchCase="'schedules'">
+      <p class="intro">Ohne Hörzeit ist eine Kategorie immer verfügbar.</p>
+      <div class="group" *ngFor="let cat of allCategories">
+        <div class="row">
+          <ion-icon [name]="getCategoryIcon(cat)"></ion-icon>
+          <div class="text"><strong>{{ getCategoryLabel(cat) }}</strong></div>
+          <button class="pill" *ngIf="!getSchedule(cat)" (click)="addSchedule(cat)">
+            Zeiten festlegen
+          </button>
+          <ng-container *ngIf="getSchedule(cat) as schedule">
             <input
               type="time"
-              [value]="getSchedule(cat).startTime"
+              aria-label="Von"
+              [value]="schedule.startTime"
               (change)="updateScheduleTime(cat, 'startTime', $event)"
-              class="cfg-input time-input"
-            />
-            <span class="time-separator">–</span>
+            /><span>bis</span>
             <input
               type="time"
-              [value]="getSchedule(cat).endTime"
+              aria-label="Bis"
+              [value]="schedule.endTime"
               (change)="updateScheduleTime(cat, 'endTime', $event)"
-              class="cfg-input time-input"
             />
-          </div>
-          <div class="days-row">
-            <button
-              *ngFor="let day of weekDayOptions"
-              class="day-btn"
-              [class.selected]="isScheduleDaySelected(cat, day.value)"
-              (click)="toggleScheduleDay(cat, day.value)"
-            >
-              {{ day.label }}
+            <button class="round-btn" aria-label="Hörzeit entfernen" (click)="removeSchedule(cat)">
+              <ion-icon name="trash-outline"></ion-icon>
             </button>
-          </div>
+          </ng-container>
         </div>
-      </div>
-    </div>
-
-    <!-- Services Tab -->
-    <div *ngSwitchCase="'services'">
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Service</span>
-        </div>
-        <div class="service-tabs">
+        <div class="days" *ngIf="getSchedule(cat)">
           <button
-            class="service-tab"
-            [class.active]="selectedService === 'spotify'"
-            (click)="selectedService = 'spotify'"
+            *ngFor="let day of weekDayOptions"
+            class="pill"
+            [class.active]="isScheduleDaySelected(cat, day.value)"
+            [attr.aria-pressed]="isScheduleDaySelected(cat, day.value)"
+            (click)="toggleScheduleDay(cat, day.value)"
           >
-            <ion-icon name="musical-notes"></ion-icon> Spotify
-          </button>
-          <button
-            class="service-tab"
-            [class.active]="selectedService === 'tunein'"
-            (click)="selectedService = 'tunein'"
-          >
-            <ion-icon name="radio"></ion-icon> TuneIn
-          </button>
-          <button
-            class="service-tab"
-            [class.active]="selectedService === 'sonos'"
-            (click)="selectedService = 'sonos'"
-          >
-            <ion-icon name="volume-high"></ion-icon> Sonos
+            {{ day.label }}
           </button>
         </div>
       </div>
+    </ng-container>
 
-      <!-- Spotify -->
-      <div class="tab-section" *ngIf="selectedService === 'spotify'">
-        <div class="section-header">
-          <span class="section-label">Spotify Configuration</span>
-        </div>
-        <div class="cfg-form">
-          <label class="cfg-label">Client ID</label>
-          <input
+    <ng-container *ngSwitchCase="'services'">
+      <div class="pills services">
+        <button
+          class="pill"
+          [class.active]="selectedService === 'spotify'"
+          (click)="selectedService = 'spotify'"
+        >
+          Spotify
+        </button>
+        <button
+          class="pill"
+          [class.active]="selectedService === 'sonos'"
+          (click)="selectedService = 'sonos'"
+        >
+          Sonos
+        </button>
+        <button
+          class="pill"
+          [class.active]="selectedService === 'tunein'"
+          (click)="selectedService = 'tunein'"
+        >
+          TuneIn
+        </button>
+      </div>
+      <div class="group form" *ngIf="selectedService === 'spotify'">
+        <label class="field"
+          ><span>Client ID</span
+          ><input
             type="text"
             [(ngModel)]="spotifyConfig.clientId"
-            placeholder="Enter Spotify Client ID"
-            class="cfg-input"
+            placeholder="Spotify Client ID"
+            aria-label="Spotify Client ID"
             (focus)="setActiveInput('spotifyClientId')"
-           
-           
-          />
-          <label class="cfg-label">Client Secret</label>
-          <input
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+        /></label>
+        <label class="field"
+          ><span>Client Secret</span
+          ><input
             type="password"
             [(ngModel)]="spotifyConfig.clientSecret"
-            placeholder="Enter Spotify Client Secret"
-            class="cfg-input"
+            placeholder="Spotify Client Secret"
+            aria-label="Spotify Client Secret"
             (focus)="setActiveInput('spotifyClientSecret')"
-           
-           
-          />
-          <button
-            class="cfg-btn primary full"
-            (click)="saveSpotifyConfig()"
-            [disabled]="!spotifyConfig.clientId || !spotifyConfig.clientSecret"
-          >
-            Save Spotify Configuration
-          </button>
-        </div>
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+        /></label>
+        <button
+          class="accent-btn"
+          (click)="saveSpotifyConfig()"
+          [disabled]="!spotifyConfig.clientId || !spotifyConfig.clientSecret"
+        >
+          Speichern
+        </button>
       </div>
-
-      <!-- TuneIn -->
-      <div class="tab-section" *ngIf="selectedService === 'tunein'">
-        <div class="cfg-status-row success">
-          <ion-icon name="checkmark-circle"></ion-icon>
-          <div>
-            <span class="cfg-list-title">TuneIn Radio</span>
-            <span class="cfg-list-meta">Ready to use — no configuration required</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Sonos -->
-      <div class="tab-section" *ngIf="selectedService === 'sonos'">
-        <div class="section-header">
-          <span class="section-label">Sonos API Configuration</span>
-        </div>
-        <div class="cfg-form">
-          <label class="cfg-label">Server IP</label>
-          <input
+      <div class="group form" *ngIf="selectedService === 'sonos'">
+        <label class="field"
+          ><span>Server-IP</span
+          ><input
             type="text"
             [(ngModel)]="sonosConfig.server"
             placeholder="127.0.0.1"
-            class="cfg-input"
+            aria-label="127.0.0.1"
             (focus)="setActiveInput('sonosServer')"
-           
-           
-          />
-          <label class="cfg-label">Port</label>
-          <input
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+        /></label>
+        <label class="field"
+          ><span>Port</span
+          ><input
             type="text"
             [(ngModel)]="sonosConfig.port"
             placeholder="5005"
-            class="cfg-input"
+            aria-label="5005"
             (focus)="setActiveInput('sonosPort')"
-           
-           
-          />
-          <button
-            class="cfg-btn primary full"
-            (click)="saveSonosConfig()"
-            [disabled]="!sonosConfig.server || !sonosConfig.port"
-          >
-            Save Sonos Configuration
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Library Tab -->
-    <div *ngSwitchCase="'library'">
-
-      <!-- Sticky Controls -->
-      <div class="lib-sticky-controls">
-
-      <!-- Category Selector -->
-      <div class="lib-cat-row">
-        <button class="lib-cat-btn" [class.active]="libraryCategory === 'audiobook'" (click)="setLibraryCategory('audiobook')">
-          <ion-icon name="book-outline"></ion-icon><span>Hörbuch</span>
-        </button>
-        <button class="lib-cat-btn" [class.active]="libraryCategory === 'music'" (click)="setLibraryCategory('music')">
-          <ion-icon name="musical-notes-outline"></ion-icon><span>Musik</span>
-        </button>
-        <button class="lib-cat-btn" [class.active]="libraryCategory === 'radio'" (click)="setLibraryCategory('radio')">
-          <ion-icon name="radio-outline"></ion-icon><span>Radio</span>
-        </button>
-        <button class="lib-cat-btn" [class.active]="libraryCategory === 'podcast'" (click)="setLibraryCategory('podcast')">
-          <ion-icon name="mic-outline"></ion-icon><span>Podcast</span>
-        </button>
-        <button class="lib-cat-btn" [class.active]="libraryCategory === 'radioplay'" (click)="setLibraryCategory('radioplay')">
-          <ion-icon name="play-circle-outline"></ion-icon><span>Hörspiel</span>
-        </button>
-        <button class="lib-cat-btn" [class.active]="libraryCategory === 'playlist'" (click)="setLibraryCategory('playlist')">
-          <ion-icon name="list-outline"></ion-icon><span>Playlist</span>
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+        /></label>
+        <button
+          class="accent-btn"
+          (click)="saveSonosConfig()"
+          [disabled]="!sonosConfig.server || !sonosConfig.port"
+        >
+          Speichern
         </button>
       </div>
-
-      <!-- Action Row -->
-      <div class="lib-action-row">
-        <button class="lib-search-btn" (click)="openUnifiedSearch()">
-          <ion-icon name="search-outline"></ion-icon>
-          {{ getAddButtonLabel() }}
-        </button>
-        <button class="lib-icon-btn" [class.active]="showManualAdd" (click)="showManualAdd = !showManualAdd" title="Manuell hinzufügen">
-          <ion-icon [name]="showManualAdd ? 'chevron-up-outline' : 'create-outline'"></ion-icon>
-        </button>
-        <button class="lib-icon-btn" (click)="loadLibraryItems()" title="Aktualisieren">
-          <ion-icon name="refresh-outline"></ion-icon>
-        </button>
-      </div>
-
-      <!-- Advanced / Manual Add (collapsible) -->
-      <div class="lib-advanced-panel" *ngIf="showManualAdd">
-        <!-- Source selector (hidden for TuneIn/radio, auto-selected) -->
-        <div class="lib-adv-row" *ngIf="librarySource !== 'tunein'">
-          <span class="lib-adv-label">Quelle</span>
-          <div class="lib-pill-group">
-            <button class="lib-pill" [class.active]="librarySource === 'spotify'" [class.disabled]="!serviceConfigured.spotify" (click)="serviceConfigured.spotify && setLibrarySource('spotify')">
-              <ion-icon name="musical-notes"></ion-icon> Spotify
-            </button>
-            <button class="lib-pill" [class.active]="librarySource === 'library'" (click)="setLibrarySource('library')">
-              <ion-icon name="folder"></ion-icon> Lokal
-            </button>
+      <div class="group" *ngIf="selectedService === 'tunein'">
+        <div class="row">
+          <div class="text">
+            <strong>TuneIn Radio</strong><span>Funktioniert ohne Einrichtung</span>
           </div>
-        </div>
-        <!-- Search type (only when source ≠ TuneIn) -->
-        <div class="lib-adv-row" *ngIf="librarySource !== 'tunein'">
-          <span class="lib-adv-label">Typ</span>
-          <div class="lib-pill-group">
-            <button class="lib-pill" [class.active]="searchType === 'album'" (click)="setSearchType('album')">
-              <ion-icon name="disc"></ion-icon> Alben
-            </button>
-            <button class="lib-pill" [class.active]="searchType === 'artist'" (click)="setSearchType('artist')">
-              <ion-icon name="person"></ion-icon> Künstler
-            </button>
-            <button class="lib-pill" [class.active]="searchType === 'podcast'" [class.disabled]="librarySource !== 'spotify'" (click)="librarySource === 'spotify' && setSearchType('podcast')">
-              <ion-icon name="mic"></ion-icon> Podcasts
-            </button>
-            <button class="lib-pill" [class.active]="searchType === 'audiobook'" [class.disabled]="librarySource !== 'spotify'" (click)="librarySource === 'spotify' && setSearchType('audiobook')">
-              <ion-icon name="book"></ion-icon> Hörbücher
-            </button>
-          </div>
-        </div>
-        <!-- Manual entry -->
-        <div class="lib-manual-row">
-          <input type="text" [(ngModel)]="libraryArtist" placeholder="Künstler" class="lib-input" (focus)="setActiveInput('libraryArtist')" />
-          <input type="text" [(ngModel)]="libraryTitle" placeholder="Titel" class="lib-input" (focus)="setActiveInput('libraryTitle')" />
-          <button class="lib-add-btn" (click)="addToLibrary()" [disabled]="!libraryArtist || !libraryTitle">
-            <ion-icon [name]="editingIndex >= 0 ? 'checkmark' : 'add'"></ion-icon>
-          </button>
-          <button class="lib-cancel-btn" *ngIf="editingIndex >= 0" (click)="clearForm()">
-            <ion-icon name="close"></ion-icon>
-          </button>
+          <ion-icon class="check" name="checkmark-circle"></ion-icon>
         </div>
       </div>
+    </ng-container>
 
-      <!-- Filter Chips -->
-      <div class="lib-filters">
-        <button class="filter-chip" [class.active]="libraryFilter === 'all'" (click)="libraryFilter = 'all'">
-          Alle <span class="chip-count">{{ libraryItems.length }}</span>
-        </button>
-        <button class="filter-chip" [class.active]="libraryFilter === 'audiobook'" (click)="libraryFilter = 'audiobook'">
-          <ion-icon name="book-outline"></ion-icon> Hörbücher
-        </button>
-        <button class="filter-chip" [class.active]="libraryFilter === 'music'" (click)="libraryFilter = 'music'">
-          <ion-icon name="musical-notes-outline"></ion-icon> Musik
-        </button>
-        <button class="filter-chip" [class.active]="libraryFilter === 'radio'" (click)="libraryFilter = 'radio'">
-          <ion-icon name="radio-outline"></ion-icon> Radio
-        </button>
-        <button class="filter-chip" [class.active]="libraryFilter === 'podcast'" (click)="libraryFilter = 'podcast'">
-          <ion-icon name="mic-outline"></ion-icon> Podcasts
-        </button>
-        <button class="filter-chip" [class.active]="libraryFilter === 'radioplay'" (click)="libraryFilter = 'radioplay'">
-          <ion-icon name="play-circle-outline"></ion-icon> Hörspiele
-        </button>
-      </div>
-
-      </div><!-- end lib-sticky-controls -->
-
-      <!-- Library Card Grid -->
-      <div class="lib-grid">
-        <div class="lib-card" *ngFor="let item of filteredLibraryItems" [class.editing]="editingIndex === getOriginalIndex(item)">
-          <div class="lib-card-cover">
-            <img
-              [src]="libCovers[item.id || item.title] || item.cover || 'assets/images/nocover.png'"
-              [alt]="item.title"
-              loading="lazy"
-              onerror="this.src='assets/images/nocover.png'"
-            />
-            <span class="lib-card-badge">{{ item.category }}</span>
-          </div>
-
-          <!-- Inline Edit Form -->
-          <div class="lib-card-edit" *ngIf="editingIndex === getOriginalIndex(item)">
-            <input type="text" [(ngModel)]="libraryTitle" placeholder="Titel" class="lib-card-input" (focus)="setActiveInput('libraryTitle')" />
-            <input type="text" [(ngModel)]="libraryArtist" placeholder="Künstler" class="lib-card-input" (focus)="setActiveInput('libraryArtist')" />
-            <div class="lib-card-edit-actions">
-              <button class="lib-card-btn save" (click)="addToLibrary()" [disabled]="!libraryTitle">
-                <ion-icon name="checkmark-outline"></ion-icon>
-              </button>
-              <button class="lib-card-btn cancel" (click)="clearForm()">
-                <ion-icon name="close-outline"></ion-icon>
-              </button>
-            </div>
-          </div>
-
-          <!-- Normal View -->
-          <ng-container *ngIf="editingIndex !== getOriginalIndex(item)">
-            <div class="lib-card-body">
-              <span class="lib-card-title">{{ item.title }}</span>
-              <span class="lib-card-meta" *ngIf="item.artist">{{ item.artist }}</span>
-            </div>
-            <div class="lib-card-actions">
-              <button class="lib-card-btn edit" (click)="editLibraryItem(getOriginalIndex(item))">
-                <ion-icon name="create-outline"></ion-icon>
-              </button>
-              <button class="lib-card-btn delete" (click)="removeFromLibrary(getOriginalIndex(item))">
-                <ion-icon name="trash-outline"></ion-icon>
-              </button>
-            </div>
-          </ng-container>
-        </div>
-      </div>
-
-      <!-- Empty State -->
-      <div class="lib-empty-state" *ngIf="filteredLibraryItems.length === 0">
-        <ion-icon name="library-outline"></ion-icon>
-        <span>{{ libraryItems.length === 0 ? 'Bibliothek leer — suche nach Inhalten zum Hinzufügen' : 'Keine Einträge in dieser Kategorie' }}</span>
-      </div>
-
-    </div>
-
-    <!-- Security Tab -->
-    <div *ngSwitchCase="'security'">
-      <div class="tab-section">
-        <div class="section-header">
-          <span class="section-label">Change PIN</span>
-          <button class="lib-toggle-btn" (click)="toggleKeyboard()">
-            <ion-icon [name]="showKeyboard ? 'keypad' : 'keypad-outline'"></ion-icon>
-          </button>
-        </div>
-        <div class="cfg-form">
-          <label class="cfg-label">Current PIN</label>
-          <input
+    <ng-container *ngSwitchCase="'security'">
+      <div class="group form">
+        <label class="field"
+          ><span>Aktuelle PIN</span
+          ><input
             type="password"
             [(ngModel)]="currentPin"
-            maxlength="12"
-            placeholder="Enter current PIN"
-            class="cfg-input"
+            placeholder="Aktuelle PIN"
+            aria-label="Aktuelle PIN"
             (focus)="setActiveInput('currentPin')"
-           
-           
-          />
-          <label class="cfg-label">New PIN (4-12 digits)</label>
-          <input
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+            maxlength="8"
+        /></label>
+        <label class="field"
+          ><span>Neue PIN</span
+          ><input
             type="password"
             [(ngModel)]="newPin"
-            maxlength="12"
-            placeholder="Enter new PIN"
-            class="cfg-input"
+            placeholder="4 bis 8 Ziffern"
+            aria-label="4 bis 8 Ziffern"
             (focus)="setActiveInput('newPin')"
-           
-           
-          />
-          <label class="cfg-label">Confirm New PIN</label>
-          <input
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+            maxlength="8"
+        /></label>
+        <label class="field"
+          ><span>Neue PIN wiederholen</span
+          ><input
             type="password"
             [(ngModel)]="confirmPin"
-            maxlength="12"
-            placeholder="Confirm new PIN"
-            class="cfg-input"
+            placeholder="Noch einmal"
+            aria-label="Noch einmal"
             (focus)="setActiveInput('confirmPin')"
-           
-           
-          />
-          <button
-            class="cfg-btn primary full"
-            (click)="changePin()"
-            [disabled]="!currentPin || !newPin || !confirmPin || newPin.length < 4 || newPin.length > 12 || newPin !== confirmPin"
-          >
-            Change PIN
-          </button>
-        </div>
+            [attr.inputmode]="kioskService.isKioskMode ? 'none' : null"
+            maxlength="8"
+        /></label>
+        <button
+          class="accent-btn"
+          (click)="changePin()"
+          [disabled]="!currentPin || !newPin || !confirmPin"
+        >
+          PIN ändern
+        </button>
       </div>
-    </div>
+    </ng-container>
   </div>
 
-  <!-- Virtual Keyboard -->
   <app-virtual-keyboard
     [isVisible]="showKeyboard"
     (keyPress)="addKey($event)"
     (backspace)="backspace()"
     (tab)="nextInput()"
     (hide)="hideKeyboard()"
-  >
-  </app-virtual-keyboard>
+  ></app-virtual-keyboard>
 </ion-content>

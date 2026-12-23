@@ -1,131 +1,91 @@
-<ion-header class="modern-header">
-  <ion-toolbar class="modern-toolbar">
-    <ion-title class="modern-title">{{ alarm.id ? 'Edit' : 'Create' }} Alarm</ion-title>
-    <ion-buttons slot="end">
-      <ion-button class="modern-button-icon" (click)="closeModal()">
-        <ion-icon name="close-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content>
-  <div class="alarm-form">
-    <!-- Time + Name -->
-    <div class="form-row">
-      <div class="time-picker">
-        <div class="time-selects">
-          <select [(ngModel)]="selectedHour" (change)="onTimeChange()" class="time-select">
-            <option *ngFor="let h of hours" [value]="h">{{ h }}</option>
-          </select>
-          <span class="time-colon">:</span>
-          <select [(ngModel)]="selectedMinute" (change)="onTimeChange()" class="time-select">
-            <option *ngFor="let m of minutes" [value]="m">{{ m }}</option>
-          </select>
-        </div>
-      </div>
-      <div class="name-input">
-        <input
-          type="text"
-          [(ngModel)]="alarm.name"
-          placeholder="Alarm name"
-          class="text-input"
-         
-        />
-      </div>
-    </div>
-
-    <!-- Days: presets + individual in one row -->
-    <div class="days-row">
-      <button
-        class="preset-btn"
-        [class.active]="isDayPreset('weekdays')"
-        (click)="setDayPreset('weekdays')"
-      >
-        WD
-      </button>
-      <button
-        class="preset-btn"
-        [class.active]="isDayPreset('weekend')"
-        (click)="setDayPreset('weekend')"
-      >
-        WE
-      </button>
-      <button
-        class="preset-btn"
-        [class.active]="isDayPreset('daily')"
-        (click)="setDayPreset('daily')"
-      >
-        All
-      </button>
-      <span class="days-divider"></span>
-      <button
-        *ngFor="let day of weekDays"
-        class="day-btn"
-        [class.selected]="isDaySelected(day.value)"
-        (click)="toggleDay(day.value)"
-      >
-        {{ day.label }}
-      </button>
-    </div>
-
-    <!-- Content -->
-    <div class="content-picker">
-      <label>Content</label>
-      <div class="content-list">
-        <div
-          class="content-item"
-          *ngFor="let item of libraryItems"
-          [class.selected]="alarm.mediaId === (item.id || item.title)"
-          (click)="selectMedia(item)"
-        >
-          <ion-icon [name]="getContentIcon(item)" class="content-icon"></ion-icon>
-          <div class="content-text">
-            <span class="content-title">{{ item.title }}</span>
-            <span class="content-artist">{{ item.artist }}</span>
-          </div>
-          <ion-icon
-            name="checkmark-circle"
-            class="check-icon"
-            *ngIf="alarm.mediaId === (item.id || item.title)"
-          ></ion-icon>
-        </div>
-        <div class="content-empty" *ngIf="libraryItems.length === 0">No content available</div>
-      </div>
-    </div>
-
-    <!-- Volume + Fade in one row -->
-    <div class="form-row controls-row">
-      <div class="volume-control">
-        <label>Vol: {{ alarm.volume || 30 }}%</label>
-        <ion-range
-          [(ngModel)]="alarm.volume"
-          [min]="0"
-          [max]="100"
-          [step]="5"
-          [pin]="true"
-        ></ion-range>
-      </div>
-      <div class="fade-control">
-        <ion-toggle [(ngModel)]="alarm.fadeIn"></ion-toggle>
-        <label>Fade</label>
-      </div>
-      <div class="fade-duration" *ngIf="alarm.fadeIn">
-        <label>{{ alarm.fadeDuration || 30 }}s</label>
-        <ion-range
-          [(ngModel)]="alarm.fadeDuration"
-          [min]="10"
-          [max]="300"
-          [step]="10"
-          [pin]="true"
-        ></ion-range>
-      </div>
-    </div>
-
-    <!-- Save -->
-    <button class="save-btn" (click)="saveAlarm()" [disabled]="!alarm.time || !alarm.mediaId">
-      <ion-icon name="checkmark-outline"></ion-icon>
-      {{ alarm.id ? 'Save' : 'Create Alarm' }}
+<div class="sheet">
+  <div class="sheet-header">
+    <button class="round-btn" aria-label="Abbrechen" (click)="closeModal()">
+      <ion-icon name="close"></ion-icon>
+    </button>
+    <input
+      class="name-field"
+      type="text"
+      aria-label="Name des Weckers"
+      [(ngModel)]="alarm.name"
+      placeholder="Name des Weckers"
+    />
+    <button class="accent-btn" (click)="saveAlarm()" [disabled]="!alarm.time || !alarm.mediaId">
+      {{ alarm.id ? 'Speichern' : 'Wecker stellen' }}
     </button>
   </div>
-</ion-content>
+
+  <div class="columns">
+    <div class="settings">
+      <div class="time">
+        <div class="stepper">
+          <button aria-label="Stunde später" (click)="stepTime(60)"><ion-icon name="chevron-up"></ion-icon></button>
+          <span>{{ selectedHour }}</span>
+          <button aria-label="Stunde früher" (click)="stepTime(-60)"><ion-icon name="chevron-down"></ion-icon></button>
+        </div>
+        <span class="colon">:</span>
+        <div class="stepper">
+          <button aria-label="5 Minuten später" (click)="stepTime(5)"><ion-icon name="chevron-up"></ion-icon></button>
+          <span>{{ selectedMinute }}</span>
+          <button aria-label="5 Minuten früher" (click)="stepTime(-5)"><ion-icon name="chevron-down"></ion-icon></button>
+        </div>
+        <div class="presets">
+          <button [class.active]="isDayPreset('weekdays')" (click)="setDayPreset('weekdays')">Mo–Fr</button>
+          <button [class.active]="isDayPreset('weekend')" (click)="setDayPreset('weekend')">Sa, So</button>
+          <button [class.active]="isDayPreset('daily')" (click)="setDayPreset('daily')">Täglich</button>
+        </div>
+      </div>
+
+      <div class="days">
+        <button
+          *ngFor="let day of weekDays"
+          [class.active]="isDaySelected(day.value)"
+          [attr.aria-pressed]="isDaySelected(day.value)"
+          (click)="toggleDay(day.value)"
+        >
+          {{ day.label }}
+        </button>
+      </div>
+
+      <div class="slider-row">
+        <span>Lautstärke</span>
+        <ion-range aria-label="Lautstärke" [(ngModel)]="alarm.volume" [min]="0" [max]="100" [step]="5"></ion-range>
+        <span class="value">{{ alarm.volume }} %</span>
+      </div>
+
+      <div class="slider-row">
+        <span>Langsam lauter</span>
+        <ion-toggle aria-label="Langsam lauter" [(ngModel)]="alarm.fadeIn"></ion-toggle>
+        <ng-container *ngIf="alarm.fadeIn">
+          <ion-range
+            aria-label="Dauer bis zur vollen Lautstärke"
+            [(ngModel)]="alarm.fadeDuration"
+            [min]="10"
+            [max]="300"
+            [step]="10"
+          ></ion-range>
+          <span class="value">{{ alarm.fadeDuration }} s</span>
+        </ng-container>
+      </div>
+    </div>
+
+    <div class="picker">
+      <button
+        *ngFor="let item of libraryItems"
+        [class.active]="alarm.mediaId === (item.id || item.title)"
+        [attr.aria-pressed]="alarm.mediaId === (item.id || item.title)"
+        (click)="selectMedia(item)"
+      >
+        <img
+          [src]="item.cover || '../assets/images/nocover.png'"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onerror="this.onerror = null; this.src = '../assets/images/nocover.png'"
+        />
+        <span>{{ item.title }}</span>
+      </button>
+      <p *ngIf="libraryItems.length === 0">Die Bibliothek ist noch leer</p>
+    </div>
+  </div>
+</div>

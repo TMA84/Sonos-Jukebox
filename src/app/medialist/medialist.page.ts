@@ -1,4 +1,5 @@
-import { Component, OnInit, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { IonContent } from '@ionic/angular';
 import { ActivatedRoute, Router, NavigationExtras } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MediaService } from '../media.service';
@@ -8,14 +9,17 @@ import { Media } from '../media';
 import { Artist } from '../artist';
 import { environment } from '../../environments/environment';
 import { KioskService } from '../kiosk.service';
+import { ScrollPager } from '../scroll-pager';
 
 @Component({
   selector: 'app-medialist',
   templateUrl: './medialist.page.html',
   styleUrls: ['./medialist.page.scss'],
 })
-export class MedialistPage implements OnInit, AfterViewInit {
+export class MedialistPage implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('scrollTrigger', { read: ElementRef }) scrollTrigger: ElementRef;
+  @ViewChild(IonContent) content: IonContent;
+  private pager = new ScrollPager(() => this.loadMoreAlbums());
 
   artist: Artist;
   media: Media[] = [];
@@ -60,26 +64,12 @@ export class MedialistPage implements OnInit, AfterViewInit {
     this.loadMediaFromArtist();
   }
 
-  ngAfterViewInit() {
-    // Set up Intersection Observer to detect when user scrolls near bottom
-    if (this.scrollTrigger) {
-      const observer = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting && this.hasMoreAlbums && !this.isLoading) {
-              this.loadMoreAlbums();
-            }
-          });
-        },
-        {
-          root: null,
-          rootMargin: '200px',
-          threshold: 0.1,
-        }
-      );
+  async ngAfterViewInit() {
+    this.pager.attach(this.scrollTrigger.nativeElement, await this.content.getScrollElement());
+  }
 
-      observer.observe(this.scrollTrigger.nativeElement);
-    }
+  ngOnDestroy() {
+    this.pager.destroy();
   }
 
   loadMediaFromArtist() {
@@ -201,6 +191,7 @@ export class MedialistPage implements OnInit, AfterViewInit {
                 album.images && album.images[0]
                   ? album.images[0].url
                   : this.artist.coverMedia.cover,
+              thumb: this.pickThumb(album.images),
               id: album.id,
               contentType: 'album',
               artistid: artistId, // Add artistId for autoplay
@@ -217,6 +208,7 @@ export class MedialistPage implements OnInit, AfterViewInit {
             this.offset += this.limit;
 
             this.loadArtworkBatch(newAlbums);
+            this.pager.check();
           } else {
             this.hasMoreAlbums = false;
           }
@@ -238,18 +230,18 @@ export class MedialistPage implements OnInit, AfterViewInit {
             this.hasMoreAlbums = false;
             this.showError = true;
             if (err.status === 429) {
-              this.errorMessage = 'Spotify rate limit reached. Please wait a moment and try again.';
+              this.errorMessage = 'Gerade ist viel los. Bitte warte kurz und versuche es nochmal.';
             } else if (err.status === 401) {
               this.errorMessage =
-                'Spotify authentication failed. Please check your Spotify credentials in settings.';
+                'Spotify-Anmeldung fehlgeschlagen. Bitte die Zugangsdaten in den Einstellungen prüfen.';
             } else if (err.status === 404) {
-              this.errorMessage = 'Artist not found on Spotify. This artist may not be available.';
+              this.errorMessage = 'Bei Spotify nicht gefunden.';
             } else if (err.status === 500 && err.error?.error === 'Spotify not configured') {
               this.errorMessage =
-                'Spotify is not configured. Please add your Spotify credentials in settings.';
+                'Spotify ist nicht eingerichtet. Bitte die Zugangsdaten in den Einstellungen eintragen.';
             } else {
-              this.errorMessage = `Unable to load albums: ${
-                err.error?.error || err.message || 'Network or server error'
+              this.errorMessage = `Alben konnten nicht geladen werden: ${
+                err.error?.error || err.message || 'Netzwerk- oder Serverfehler'
               }`;
             }
             if (!loadMore) {
@@ -266,7 +258,9 @@ export class MedialistPage implements OnInit, AfterViewInit {
   loadMoreAlbums(event?: any) {
     // Handle search results pagination
     if (this.searchTerm.trim()) {
-      const hasMore = this.loadMoreSearchResults();
+      if (this.loadMoreSearchResults()) {
+        this.pager.check();
+      }
       if (event) {
         event.target.complete();
       }
@@ -348,13 +342,26 @@ export class MedialistPage implements OnInit, AfterViewInit {
     });
   }
 
+  trackByAlbum(index: number, album: Media) {
+    return album.id || album.title;
+  }
+
+  // Spotify lists images from large to small; tiles only need about 200px
+  private pickThumb(images: { url: string; width?: number }[] = []): string | undefined {
+    const fitting = images.filter(image => image.width >= 200);
+    return fitting[fitting.length - 1]?.url;
+  }
+
   loadMoreArtwork(items: Media[]) {
     this.loadArtworkBatch(items);
   }
 
   toggleSearch() {
     this.showSearch = !this.showSearch;
-    if (!this.showSearch) {
+    this.activeInput = 'search';
+    if (this.showSearch) {
+      this.showKeyboard = this.kioskService.isKioskMode;
+    } else {
       this.searchTerm = '';
       this.showKeyboard = false;
       this.onSearch();
@@ -374,6 +381,7 @@ export class MedialistPage implements OnInit, AfterViewInit {
     this.media = filteredResults.slice(0, 20);
     this.searchResults = filteredResults;
     this.searchOffset = 20;
+    this.pager.check();
   }
 
   loadMoreSearchResults() {
@@ -390,6 +398,7 @@ export class MedialistPage implements OnInit, AfterViewInit {
   }
 
   toggleKeyboard() {
+    this.activeInput = 'search';
     this.showKeyboard = !this.showKeyboard;
   }
 

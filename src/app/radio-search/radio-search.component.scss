@@ -27,14 +27,14 @@
   align-items: center;
   padding: 12px;
   margin-bottom: var(--spacing-sm, 8px);
-  background: var(--surface, #1a1a2e);
+  background: var(--surface, #1c2423);
   border-radius: var(--radius-md, 12px);
   border: 1px solid var(--border-color, rgba(255, 255, 255, 0.08));
   cursor: pointer;
   transition: all 0.2s ease;
 
   &:hover {
-    background: var(--surface-elevated, #252540);
+    background: var(--surface-elevated, #293432);
     transform: translateY(-1px);
     box-shadow: var(--shadow-small);
   }

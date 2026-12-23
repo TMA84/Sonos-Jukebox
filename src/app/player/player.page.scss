@@ -1,203 +1,284 @@
-.modern-toolbar {
-  --background: #0f0f1a;
-  --color: var(--text-primary);
-
-  @supports (backdrop-filter: blur(1px)) {
-    --background: rgba(15, 15, 26, 0.9);
-    backdrop-filter: var(--blur-background);
-    -webkit-backdrop-filter: var(--blur-background);
-  }
+// Fits 800x480 without scrolling. The colours come from the cover.
+:host {
+  background: var(--app-bg);
 }
 
-.modern-select {
-  --background: var(--surface);
-  --color: var(--text-primary);
-  --border-radius: var(--radius-md);
-  --padding-start: var(--spacing-md);
-  --padding-end: var(--spacing-md);
-  font-size: 14px;
+.ambient {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.4;
 }
 
-.modern-card {
+// Floats above the artwork
+ion-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+ion-back-button {
+  --background: rgba(18, 23, 22, 0.6);
+  --border-radius: 50%;
+  --min-width: 48px;
+  margin: 6px 0 0 10px;
+}
+
+ion-toolbar.touch-toolbar {
   --background: transparent;
-  background: var(--gradient-card), var(--surface);
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-medium);
-  border: 1px solid var(--border-color);
-
-  &.cover-card {
-    overflow: hidden;
-    border: none;
-    box-shadow: var(--shadow-large);
-
-    img {
-      width: 100%;
-      height: auto;
-      border-radius: var(--radius-xl);
-      display: block;
-    }
-  }
-
-  &.error-card {
-    text-align: center;
-
-    .error-icon {
-      font-size: 48px;
-      color: var(--text-tertiary);
-      margin-bottom: var(--spacing-md);
-    }
-
-    .error-text {
-      color: var(--text-secondary);
-      font-size: 14px;
-    }
-  }
-}
-
-.player-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.15s ease;
-
-  ion-icon {
-    font-size: 24px;
-  }
-
-  &:active {
-    transform: scale(0.88);
-  }
-
-  &.primary {
-    width: 60px;
-    height: 60px;
-    background: var(--primary);
-    color: white;
-    box-shadow: var(--shadow-glow);
-
-    ion-icon {
-      font-size: 28px;
-    }
-  }
-
-  &.secondary {
-    width: 48px;
-    height: 48px;
-    background: var(--surface-elevated);
-    color: var(--text-primary);
-  }
-
-  &.vol {
-    width: 44px;
-    height: 44px;
-    background: var(--surface-elevated);
-    color: var(--text-secondary);
-
-    &.indicator {
-      background: transparent;
-      color: var(--primary-light);
-      cursor: default;
-
-      &:active {
-        transform: none;
-      }
-    }
-  }
-}
-
-.play-controls,
-.volume-controls,
-.autoplay-controls {
-  margin: var(--spacing-md) 0;
-
-  ion-col {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-  }
-}
-
-.autoplay-controls {
-  margin-top: var(--spacing-lg);
-
-  ion-button {
-    --border-radius: var(--radius-md);
-    font-size: 12px;
-    font-weight: 600;
-    text-transform: none;
-    letter-spacing: 0.2px;
-  }
-}
-
-.now-playing {
-  ion-card {
-    --background: transparent;
-    background: var(--gradient-card), var(--surface);
-    border: 1px solid var(--border-color);
-    border-radius: var(--radius-lg);
-
-    ion-card-header {
-      padding-bottom: var(--spacing-xs);
-    }
-
-    ion-card-title {
-      color: var(--primary-light) !important;
-      font-size: 14px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-
-    ion-card-content {
-      h2 {
-        color: var(--text-primary);
-        font-weight: 700;
-        font-size: 16px;
-        margin-bottom: var(--spacing-xs);
-      }
-
-      p {
-        color: var(--text-secondary);
-        margin: 2px 0;
-        font-size: 13px;
-      }
-    }
-  }
-}
-
-.small-icon {
-  font-size: 24px;
-}
-
-.speaker-name {
-  font-size: 14px;
-  color: var(--text-secondary);
-  font-weight: 500;
 }
 
 ion-content {
-  --background: var(--background);
+  --background: transparent;
+  --padding-top: 0;
+  --padding-bottom: 0;
 }
 
-ion-card-title {
-  color: var(--text-primary);
-  font-weight: 700;
+.speaker-select,
+.speaker-name {
+  margin: 8px 20px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffffff;
 }
 
-ion-card-content {
-  color: var(--text-secondary);
+.speaker-select {
+  min-height: 44px;
+  max-width: 240px;
+  padding: 0 18px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.14);
+}
 
+.player {
+  height: 100%;
+  display: flex;
+}
+
+// Edge to edge, dissolving into the backdrop
+.player-cover {
+  height: 100%;
+  max-width: 60%;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-mask-image: linear-gradient(to right, #000 80%, transparent);
+  mask-image: linear-gradient(to right, #000 80%, transparent);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  ion-icon {
+    font-size: 96px;
+    color: var(--text-secondary);
+  }
+}
+
+.player-panel {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 20px;
+  padding: 64px 20px 22px 0;
+}
+
+.track-info {
   h2 {
-    color: var(--text-primary);
+    margin: 0;
+    font-size: 30px;
     font-weight: 600;
-    margin-bottom: var(--spacing-sm);
+    line-height: 1.12;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
   }
 
   p {
-    margin: var(--spacing-xs) 0;
+    margin: 8px 0 0;
+    font-size: 17px;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// Bars scale instead of changing width: no layout work on the Pi
+.meter {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.24);
+
+  > div {
+    height: 100%;
+    background: #ffffff;
+    transform-origin: left center;
+  }
+}
+
+.track-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 14px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.player-panel button {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  -webkit-tap-highlight-color: transparent;
+
+  &:active {
+    background: rgba(255, 255, 255, 0.2);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  svg {
+    width: 38px;
+    height: 38px;
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .bars {
+    stroke-width: 4;
+  }
+
+  .play-btn {
+    width: 84px;
+    height: 84px;
+    background: #ffffff;
+    color: var(--ink);
+
+    svg {
+      width: 46px;
+      height: 46px;
+    }
+
+    &:active {
+      background: #cfcfcc;
+    }
+  }
+
+  .skip-btn {
+    width: 58px;
+    height: 58px;
+  }
+
+  .mode-btn {
+    width: 48px;
+    height: 48px;
+    color: rgba(255, 255, 255, 0.7);
+
+    ion-icon {
+      font-size: 25px;
+    }
+
+    // Switched on: brighter, with a dot below
+    &.active {
+      color: #ffffff;
+
+      &::after {
+        content: '';
+        position: absolute;
+        bottom: 3px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+    }
+  }
+}
+
+.volume {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, 0.16);
+
+  .volume-level {
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.3);
+    transform-origin: left center;
+  }
+
+  // Each half of the bar is one large button
+  button {
+    flex: 1;
+    height: 100%;
+    padding: 0 18px;
+    border-radius: 0;
+    justify-content: flex-start;
+
+    &:last-child {
+      justify-content: flex-end;
+    }
+  }
+
+  ion-icon {
+    font-size: 26px;
+  }
+}
+
+@media (orientation: portrait) {
+  .player {
+    flex-direction: column;
+  }
+
+  .player-cover {
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: 55%;
+    -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent);
+    mask-image: linear-gradient(to bottom, #000 80%, transparent);
+  }
+
+  .player-panel {
+    width: 100%;
+    max-width: none;
+    padding: 0 20px 28px;
   }
 }

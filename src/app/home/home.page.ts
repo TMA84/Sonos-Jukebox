@@ -1,6 +1,6 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit, NgZone } from '@angular/core';
 import { Router, NavigationExtras } from '@angular/router';
-import { ModalController, ToastController } from '@ionic/angular';
+import { IonContent, ModalController, ToastController } from '@ionic/angular';
 import { HttpClient } from '@angular/common/http';
 import { Subscription } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -18,6 +18,7 @@ import { RadioSearchComponent } from '../radio-search/radio-search.component';
 import { UnifiedSearchComponent, SearchMode } from '../unified-search/unified-search.component';
 import { Artist } from '../artist';
 import { Media } from '../media';
+import { ScrollPager } from '../scroll-pager';
 
 @Component({
   selector: 'app-home',
@@ -26,13 +27,27 @@ import { Media } from '../media';
 })
 export class HomePage implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('scrollTrigger', { read: ElementRef }) scrollTrigger: ElementRef;
+  @ViewChild(IonContent) content: IonContent;
+  private pager = new ScrollPager(() => this.loadMoreArtists());
   private scheduleCheckInterval: any;
   private clockInterval: any;
+  private nowPlayingInterval: any;
+  private failedCover = '';
+  nowPlaying: { title: string; cover: string; playing: boolean } | null = null;
   private clockTapCount = 0;
   private clockTapTimeout: any;
   private categorySub: Subscription;
   currentTime = '';
   isLoadingCategories = false;
+  libraryLoaded = false;
+  readonly categories = [
+    { id: 'audiobook', icon: 'book', label: 'Hörbuch' },
+    { id: 'music', icon: 'musical-notes', label: 'Musik' },
+    { id: 'playlist', icon: 'list', label: 'Playlist' },
+    { id: 'radio', icon: 'radio', label: 'Radio' },
+    { id: 'podcast', icon: 'mic', label: 'Podcast' },
+    { id: 'radioplay', icon: 'play-circle', label: 'Hörspiel' },
+  ];
   category = 'audiobook';
   artists: Artist[] = [];
   media: Media[] = [];
@@ -54,7 +69,8 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
   blockedCategories: string[] = [];
   hasMoreArtists = true;
   currentPage = 0;
-  pageSize = 12;
+  pageSize = 16;
+  private matchingArtists: Artist[] = [];
 
   constructor(
     private mediaService: MediaService,
@@ -67,7 +83,8 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     private toastController: ToastController,
     private alarmService: AlarmService,
     private http: HttpClient,
-    public kioskService: KioskService
+    public kioskService: KioskService,
+    private zone: NgZone
   ) {}
 
   ngOnInit() {
@@ -79,7 +96,10 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     this.scheduleCheckInterval = setInterval(() => this.checkScheduleRestrictions(), 60000);
 
     this.updateClock();
-    this.clockInterval = setInterval(() => this.updateClock(), 1000);
+    // Outside the zone: otherwise every tick re-checks the whole app
+    this.zone.runOutsideAngular(() => {
+      this.clockInterval = setInterval(() => this.updateClock(), 1000);
+    });
   }
 
   ngOnDestroy() {
@@ -89,14 +109,19 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     if (this.clockInterval) {
       clearInterval(this.clockInterval);
     }
+    this.stopNowPlaying();
     this.categorySub?.unsubscribe();
+    this.pager.destroy();
   }
 
   private updateClock() {
     const now = new Date();
     const h = now.getHours().toString().padStart(2, '0');
     const m = now.getMinutes().toString().padStart(2, '0');
-    this.currentTime = `${h}:${m}`;
+    const time = `${h}:${m}`;
+    if (time !== this.currentTime) {
+      this.zone.run(() => (this.currentTime = time));
+    }
   }
 
   loadDefaultSpeaker() {
@@ -122,6 +147,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     // Clear previous data and reset pagination
     this.artists = [];
     this.media = [];
+    this.libraryLoaded = false;
     this.filteredArtists = [];
     this.filteredMedia = [];
     this.currentPage = 0;
@@ -133,8 +159,8 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     this.mediaService.getArtists().subscribe(artists => {
       console.log('Artists loaded for category', this.category, ':', artists.length);
       this.artists = artists;
-      this.currentPage = 0;
-      this.loadInitialArtists();
+      this.libraryLoaded = true;
+      this.onSearch();
     });
   }
 
@@ -144,32 +170,40 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     this.loadAvailableCategories();
     this.loadClientName();
     this.needsUpdate = false;
+    this.stopNowPlaying();
+    this.updateNowPlaying();
+    this.nowPlayingInterval = setInterval(() => this.updateNowPlaying(), 10000);
   }
 
-  ngAfterViewInit() {
-    // Observer will be set up after data loads
+  ionViewWillLeave() {
+    this.stopNowPlaying();
   }
 
-  setupScrollObserver() {
-    // Set up Intersection Observer to detect when user scrolls near bottom
-    if (this.scrollTrigger && this.scrollTrigger.nativeElement) {
-      const observer = new IntersectionObserver(
-        entries => {
-          entries.forEach(entry => {
-            if (entry.isIntersecting && this.hasMoreArtists) {
-              this.loadMoreArtists();
-            }
-          });
-        },
-        {
-          root: null,
-          rootMargin: '200px',
-          threshold: 0.1,
-        }
-      );
+  private stopNowPlaying() {
+    clearInterval(this.nowPlayingInterval);
+  }
 
-      observer.observe(this.scrollTrigger.nativeElement);
-    }
+  private updateNowPlaying() {
+    this.playerService.getCurrentTrack().subscribe({
+      next: track => {
+        const playing = track.playbackState === 'PLAYING';
+        const active = playing || track.playbackState === 'PAUSED_PLAYBACK';
+        this.nowPlaying =
+          active && track.title !== 'Unknown'
+            ? { title: track.title, cover: track.cover === this.failedCover ? '' : track.cover, playing }
+            : null;
+      },
+      error: () => (this.nowPlaying = null),
+    });
+  }
+
+  nowPlayingCoverFailed() {
+    this.failedCover = this.nowPlaying.cover;
+    this.nowPlaying.cover = '';
+  }
+
+  async ngAfterViewInit() {
+    this.pager.attach(this.scrollTrigger.nativeElement, await this.content.getScrollElement());
   }
 
   ionViewDidLeave() {
@@ -179,20 +213,16 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
-  categoryChanged(event: any) {
-    const newCategory = event.detail.value;
-    console.log('Category changed from', this.category, 'to:', newCategory);
-    this.category = newCategory;
-
-    // Force reload with new category
+  selectCategory(category: string) {
+    if (category === this.category) return;
+    this.category = category;
     this.loadLibraryData();
   }
 
   update() {
     this.mediaService.getArtists().subscribe(artists => {
       this.artists = artists;
-      this.currentPage = 0;
-      this.loadInitialArtists();
+      this.onSearch();
     });
     this.needsUpdate = false;
   }
@@ -319,7 +349,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
         obs.subscribe({
           next: async () => {
             const toast = await this.toastController.create({
-              message: isNew ? 'Alarm created successfully' : 'Alarm updated successfully',
+              message: isNew ? 'Wecker angelegt' : 'Wecker geändert',
               duration: 2000,
               color: 'success',
             });
@@ -327,7 +357,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
           },
           error: async () => {
             const toast = await this.toastController.create({
-              message: isNew ? 'Failed to create alarm' : 'Failed to update alarm',
+              message: isNew ? 'Wecker konnte nicht angelegt werden' : 'Wecker konnte nicht geändert werden',
               duration: 2000,
               color: 'danger',
             });
@@ -357,20 +387,31 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     this.router.navigate(['/config']);
   }
 
+  isCategoryVisible(cat: string): boolean {
+    if (!this.isCategoryAvailable(cat)) return false;
+    if (this.availableCategories.includes(cat)) return true;
+    if (!this.enableContentSearch) return false;
+    return cat === 'radio' || (this.spotifyConfigured && ['audiobook', 'music', 'podcast'].includes(cat));
+  }
+
+  trackByCategory(index: number, cat: { id: string }) {
+    return cat.id;
+  }
+
   isCategoryAvailable(cat: string): boolean {
     return !this.blockedCategories.includes(cat);
   }
 
   getSearchLabel(): string {
     const labels: Record<string, string> = {
-      radio: 'Radio Stations',
-      music: 'Music',
-      audiobook: 'Audiobooks',
-      podcast: 'Podcasts',
-      playlist: 'Playlists',
-      radioplay: 'Radio Plays',
+      radio: 'Radiosender',
+      music: 'Musik',
+      audiobook: 'Hörbuch',
+      podcast: 'Podcast',
+      playlist: 'Playlist',
+      radioplay: 'Hörspiel',
     };
-    return labels[this.category] || 'Content';
+    return labels[this.category] || 'Inhalt';
   }
 
   private getSearchMode(): SearchMode {
@@ -389,6 +430,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     const mode = this.getSearchMode();
     const modal = await this.modalController.create({
       component: UnifiedSearchComponent,
+      cssClass: 'unified-search-modal',
       componentProps: {
         mode: mode,
         source: this.category === 'radio' ? 'tunein' : 'spotify',
@@ -428,7 +470,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     this.http.post(`${environment.apiUrl}/add`, { ...item, clientId }).subscribe({
       next: async () => {
         const toast = await this.toastController.create({
-          message: `"${item.title}" added to library`,
+          message: `„${item.title}“ wurde hinzugefügt`,
           duration: 2000,
           color: 'success',
         });
@@ -438,7 +480,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
       },
       error: async () => {
         const toast = await this.toastController.create({
-          message: 'Failed to add to library',
+          message: 'Hinzufügen hat nicht geklappt',
           duration: 2000,
           color: 'danger',
         });
@@ -488,7 +530,10 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
 
   toggleSearch() {
     this.showSearch = !this.showSearch;
-    if (!this.showSearch) {
+    this.activeInput = 'search';
+    if (this.showSearch) {
+      this.showKeyboard = this.kioskService.isKioskMode;
+    } else {
       this.searchTerm = '';
       this.showKeyboard = false;
       this.onSearch();
@@ -500,17 +545,11 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onSearch() {
-    if (!this.searchTerm.trim()) {
-      this.loadInitialArtists();
-      return;
-    }
-
-    const term = this.searchTerm.toLowerCase();
-    const searchResults = this.artists.filter(artist => artist.name.toLowerCase().includes(term));
-
-    this.filteredArtists = searchResults.slice(0, this.pageSize);
-    this.hasMoreArtists = searchResults.length > this.pageSize;
-    this.currentPage = 0;
+    const term = this.searchTerm.trim().toLowerCase();
+    this.matchingArtists = term
+      ? this.artists.filter(artist => artist.name.toLowerCase().includes(term))
+      : this.artists;
+    this.loadInitialArtists();
   }
 
   addKey(key: string) {
@@ -606,30 +645,25 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
 
   loadInitialArtists() {
     this.currentPage = 0;
-    const startIndex = 0;
-    const endIndex = this.pageSize;
-    this.filteredArtists = this.artists.slice(startIndex, endIndex);
-    this.hasMoreArtists = this.artists.length > endIndex;
+    this.filteredArtists = this.matchingArtists.slice(0, this.pageSize);
+    this.hasMoreArtists = this.matchingArtists.length > this.pageSize;
     this.loadArtistArtworkBatch(this.filteredArtists);
-
-    // Set up scroll observer after initial load
-    setTimeout(() => this.setupScrollObserver(), 100);
+    this.pager.check();
   }
 
-  loadMoreArtists(event?: any) {
+  loadMoreArtists() {
+    if (!this.hasMoreArtists) return;
+
     this.currentPage++;
     const startIndex = this.currentPage * this.pageSize;
     const endIndex = startIndex + this.pageSize;
-    const newArtists = this.artists.slice(startIndex, endIndex);
+    const newArtists = this.matchingArtists.slice(startIndex, endIndex);
 
     this.filteredArtists = [...this.filteredArtists, ...newArtists];
-    this.hasMoreArtists = this.artists.length > endIndex;
+    this.hasMoreArtists = this.matchingArtists.length > endIndex;
 
     this.loadArtistArtworkBatch(newArtists);
-
-    if (event) {
-      event.target.complete();
-    }
+    this.pager.check();
   }
 
   nextInput() {

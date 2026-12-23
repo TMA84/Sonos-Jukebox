@@ -1,12 +1,14 @@
+<canvas #ambient class="ambient" width="6" height="4" aria-hidden="true"></canvas>
+
 <ion-header class="modern-header">
-  <ion-toolbar class="modern-toolbar">
+  <ion-toolbar class="touch-toolbar">
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/medialist"></ion-back-button>
+      <ion-back-button class="touch-back" defaultHref="/home" text=""></ion-back-button>
     </ion-buttons>
-    <ion-title>{{media?.title || 'Player'}}</ion-title>
     <ion-buttons slot="end">
       <ion-select
-        class="modern-select"
+        class="speaker-select"
+        aria-label="Lautsprecher"
         [(ngModel)]="selectedSpeaker"
         interface="popover"
         *ngIf="enableSpeakerSelection && availableSpeakers.length > 0"
@@ -16,119 +18,87 @@
           >{{speaker}}</ion-select-option
         >
       </ion-select>
-      <ion-title *ngIf="selectedSpeaker && !enableSpeakerSelection" class="speaker-name"
-        >{{selectedSpeaker}}</ion-title
+      <span *ngIf="selectedSpeaker && !enableSpeakerSelection" class="speaker-name"
+        >{{selectedSpeaker}}</span
       >
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
-<ion-content>
-  <ion-grid>
-    <ion-row>
-      <ion-col size="6">
-        <ion-card class="cover-card modern-card" *ngIf="!errorMessage">
-          <img
-            src="{{this.cover || 'assets/default-cover.png'}} "
-            [alt]="media?.title || 'Cover'"
-            draggable="false"
-            style="-moz-user-select: none"
-            ondragstart="return false;"
-          />
-        </ion-card>
-        <ion-card *ngIf="errorMessage" class="error-card modern-card">
-          <ion-card-content>
-            <ion-icon name="musical-notes-outline" class="error-icon"></ion-icon>
-            <p class="error-text">{{errorMessage}}</p>
-          </ion-card-content>
-        </ion-card>
-      </ion-col>
+<ion-content [scrollY]="false">
+  <div class="player">
+    <div class="player-cover">
+      <img
+        *ngIf="!errorMessage"
+        [src]="coverUrl"
+        [alt]="media?.title || 'Cover'"
+        draggable="false"
+        (load)="paintAmbient($event.target)"
+        (error)="coverFailed()"
+      />
+      <ion-icon *ngIf="errorMessage" name="musical-notes"></ion-icon>
+    </div>
 
-      <ion-col size="6">
-        <ion-grid>
-          <ion-row class="play-controls">
-            <ion-col size="4" class="ion-text-center">
-              <button class="player-btn secondary" (click)="skipPrev()" aria-label="Vorheriger Titel">
-                <ion-icon name="play-back"></ion-icon>
-              </button>
-            </ion-col>
-            <ion-col size="4" class="ion-text-center">
-              <button class="player-btn primary" (click)="playPause()" [attr.aria-label]="playing ? 'Pause' : 'Abspielen'">
-                <ion-icon [name]="playing ? 'pause' : 'play'"></ion-icon>
-              </button>
-            </ion-col>
-            <ion-col size="4" class="ion-text-center">
-              <button class="player-btn secondary" (click)="skipNext()" aria-label="Nächster Titel">
-                <ion-icon name="play-forward"></ion-icon>
-              </button>
-            </ion-col>
-          </ion-row>
+    <div class="player-panel">
+      <div class="track-info">
+        <h2>{{errorMessage || trackTitle}}</h2>
+        <p *ngIf="!errorMessage">{{trackArtist}}</p>
+      </div>
 
-          <ion-row class="volume-controls">
-            <ion-col size="4" class="ion-text-center">
-              <button class="player-btn vol" (click)="volDown()" aria-label="Lautstärke verringern">
-                <ion-icon name="remove"></ion-icon>
-              </button>
-            </ion-col>
-            <ion-col size="4" class="ion-text-center">
-              <button class="player-btn vol indicator" aria-label="Lautstärke">
-                <ion-icon name="volume-medium"></ion-icon>
-              </button>
-            </ion-col>
-            <ion-col size="4" class="ion-text-center">
-              <button class="player-btn vol" (click)="volUp()" aria-label="Lautstärke erhöhen">
-                <ion-icon name="add"></ion-icon>
-              </button>
-            </ion-col>
-          </ion-row>
+      <div class="track-progress" *ngIf="duration">
+        <div class="meter"><div [style.transform]="'scaleX(' + progress + ')'"></div></div>
+        <div class="track-times">
+          <span>{{formatTime(elapsed)}}</span>
+          <span>{{formatTime(duration)}}</span>
+        </div>
+      </div>
 
-          <ion-row class="autoplay-controls">
-            <ion-col size="6" class="ion-text-center">
-              <ion-button
-                (click)="toggleAutoplay()"
-                [color]="autoplayEnabled ? 'primary' : 'medium'"
-                size="small"
-              >
-                <ion-icon
-                  slot="start"
-                  [name]="autoplayEnabled ? 'albums' : 'albums-outline'"
-                  class="small-icon"
-                ></ion-icon>
-                Play All
-              </ion-button>
-            </ion-col>
-            <ion-col size="6" class="ion-text-center">
-              <ion-button
-                (click)="toggleRepeat()"
-                [color]="repeatEnabled ? 'primary' : 'medium'"
-                size="small"
-              >
-                <ion-icon
-                  slot="start"
-                  [name]="repeatEnabled ? 'repeat' : 'repeat-outline'"
-                  class="small-icon"
-                ></ion-icon>
-                Repeat
-              </ion-button>
-            </ion-col>
-          </ion-row>
+      <div class="controls">
+        <button
+          class="mode-btn"
+          [class.active]="autoplayEnabled"
+          [attr.aria-pressed]="autoplayEnabled"
+          aria-label="Alle nacheinander abspielen"
+          (click)="toggleAutoplay()"
+        >
+          <ion-icon name="albums-outline"></ion-icon>
+        </button>
+        <button class="skip-btn" (click)="skipPrev()" aria-label="Vorheriger Titel">
+          <svg viewBox="0 0 24 24"><path d="M11 7v10l-7-5zM20 7v10l-7-5z" /></svg>
+        </button>
+        <button
+          class="play-btn"
+          (click)="playPause()"
+          [attr.aria-label]="playing ? 'Pause' : 'Abspielen'"
+        >
+          <svg viewBox="0 0 24 24">
+            <path *ngIf="playing" d="M8.5 6.5v11M15.5 6.5v11" class="bars" />
+            <path *ngIf="!playing" d="M8 6v12l10-6z" />
+          </svg>
+        </button>
+        <button class="skip-btn" (click)="skipNext()" aria-label="Nächster Titel">
+          <svg viewBox="0 0 24 24"><path d="M4 7v10l7-5zM13 7v10l7-5z" /></svg>
+        </button>
+        <button
+          class="mode-btn"
+          [class.active]="repeatEnabled"
+          [attr.aria-pressed]="repeatEnabled"
+          aria-label="Wiederholen"
+          (click)="toggleRepeat()"
+        >
+          <ion-icon name="repeat"></ion-icon>
+        </button>
+      </div>
 
-          <ion-row class="now-playing" *ngIf="currentTrack || media">
-            <ion-col size="12">
-              <ion-card>
-                <ion-card-header>
-                  <ion-card-title>Now Playing</ion-card-title>
-                </ion-card-header>
-                <ion-card-content>
-                  <h2>{{currentTrack?.title || media?.title}}</h2>
-                  <p>{{currentTrack?.artist || media?.artist}}</p>
-                  <p *ngIf="currentTrack?.album">{{currentTrack.album}}</p>
-                </ion-card-content>
-              </ion-card>
-            </ion-col>
-          </ion-row>
-        </ion-grid>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+      <div class="volume">
+        <div class="volume-level" [style.transform]="'scaleX(' + (volume || 0) / 100 + ')'"></div>
+        <button (click)="volDown()" aria-label="Leiser">
+          <ion-icon name="volume-low"></ion-icon>
+        </button>
+        <button (click)="volUp()" aria-label="Lauter">
+          <ion-icon name="volume-high"></ion-icon>
+        </button>
+      </div>
+    </div>
+  </div>
 </ion-content>

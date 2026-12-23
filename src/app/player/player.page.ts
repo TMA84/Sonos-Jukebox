@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
@@ -7,6 +7,7 @@ import { ArtworkService } from '../artwork.service';
 import { PlayerService, PlayerCmds } from '../player.service';
 import { ClientService } from '../client.service';
 import { AutoplayService } from '../autoplay.service';
+import { paintAmbient } from '../ambient';
 import { Media } from '../media';
 
 @Component({
@@ -34,6 +35,11 @@ export class PlayerPage implements OnInit {
   lastTrackUri = '';
   isCheckingForNext = false;
   private stoppedPollCount = 0;
+  volume: number | null = null;
+  @ViewChild('ambient') ambient: ElementRef<HTMLCanvasElement>;
+
+  private ignoreVolumeUntil = 0;
+  private failedCovers = new Set<string>();
 
   constructor(
     private route: ActivatedRoute,
@@ -109,6 +115,7 @@ export class PlayerPage implements OnInit {
       this.playerService.getCurrentTrack().subscribe(track => {
         if (track && track.title !== 'Unknown' && track.artist !== 'Unknown Artist') {
           this.currentTrack = track;
+          this.volume = track.volume ?? null;
           this.playing = track.playbackState === 'PLAYING';
 
           // Create media object from current track
@@ -134,15 +141,15 @@ export class PlayerPage implements OnInit {
                 console.log('Loaded last played media:', this.media.title);
               } else {
                 this.errorMessage =
-                  'No valid media available. Please select an album from the library.';
+                  'Such dir etwas zum Anhören aus!';
               }
             } catch (e) {
               this.errorMessage =
-                'No media currently playing. Please select an album from the library.';
+                'Gerade läuft nichts. Such dir etwas aus!';
             }
           } else {
             this.errorMessage =
-              'No media currently playing. Please select an album from the library.';
+              'Gerade läuft nichts. Such dir etwas aus!';
           }
         }
 
@@ -150,7 +157,7 @@ export class PlayerPage implements OnInit {
           console.log('Final media object:', this.media);
           if (!this.media.title || !this.media.artist || !this.media.type) {
             console.log('Media object is invalid, setting error message');
-            this.errorMessage = 'Invalid media data. Please select an album from the library.';
+            this.errorMessage = 'Such dir etwas zum Anhören aus!';
             this.media = null;
           } else {
             this.artworkService.getArtwork(this.media).subscribe(url => {
@@ -169,11 +176,70 @@ export class PlayerPage implements OnInit {
     this.stopScheduleCheck();
   }
 
+  get trackTitle(): string {
+    return this.hasTrackInfo ? this.currentTrack.title : this.media?.title || '';
+  }
+
+  get trackArtist(): string {
+    return this.hasTrackInfo ? this.currentTrack.artist : this.media?.artist || '';
+  }
+
+  // PlayerService fills in 'Unknown' when Sonos reports no track
+  private get hasTrackInfo(): boolean {
+    return !!this.currentTrack?.title && this.currentTrack.title !== 'Unknown';
+  }
+
+  get duration(): number {
+    return this.currentTrack?.duration || 0;
+  }
+
+  get elapsed(): number {
+    return Math.min(this.currentTrack?.elapsed || 0, this.duration);
+  }
+
+  get progress(): number {
+    return this.duration ? this.elapsed / this.duration : 0;
+  }
+
+  formatTime(seconds: number): string {
+    const total = Math.floor(seconds);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = (total % 60).toString().padStart(2, '0');
+    return h ? `${h}:${m.toString().padStart(2, '0')}:${s}` : `${m}:${s}`;
+  }
+
+  paintAmbient(cover: EventTarget) {
+    paintAmbient(this.ambient.nativeElement, cover as HTMLImageElement);
+  }
+
+  // Sonos knows the artwork of tracks that were not started from the library
+  get coverUrl(): string {
+    const candidates = [this.cover, this.currentTrack?.cover];
+    return (
+      candidates.find(url => url && !url.includes('nocover') && !this.failedCovers.has(url)) ||
+      '../assets/images/nocover.png'
+    );
+  }
+
+  coverFailed() {
+    this.failedCovers.add(this.coverUrl);
+  }
+
+  // Move the bar right away; Sonos confirms with the next status poll
+  private previewVolume(change: number) {
+    if (this.volume === null) return;
+    this.volume = Math.max(0, Math.min(100, this.volume + change));
+    this.ignoreVolumeUntil = Date.now() + 2500;
+  }
+
   volUp() {
+    this.previewVolume(5);
     this.playerService.sendCmd(PlayerCmds.VOLUMEUP);
   }
 
   volDown() {
+    this.previewVolume(-5);
     this.playerService.sendCmd(PlayerCmds.VOLUMEDOWN);
   }
 
@@ -214,6 +280,10 @@ export class PlayerPage implements OnInit {
         // Only update playing state if not in user-action grace period
         if (Date.now() > this.ignoreStatusUntil) {
           this.playing = track?.playbackState === 'PLAYING';
+        }
+
+        if (typeof track?.volume === 'number' && Date.now() > this.ignoreVolumeUntil) {
+          this.volume = track.volume;
         }
 
         // Store the track URI

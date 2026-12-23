@@ -27,17 +27,15 @@ export class AlarmEditComponent implements OnInit {
 
   selectedHour = '07';
   selectedMinute = '00';
-  hours: string[] = [];
-  minutes: string[] = [];
 
   weekDays = [
-    { label: 'Sun', value: 0 },
-    { label: 'Mon', value: 1 },
-    { label: 'Tue', value: 2 },
-    { label: 'Wed', value: 3 },
-    { label: 'Thu', value: 4 },
-    { label: 'Fri', value: 5 },
-    { label: 'Sat', value: 6 },
+    { label: 'Mo', value: 1 },
+    { label: 'Di', value: 2 },
+    { label: 'Mi', value: 3 },
+    { label: 'Do', value: 4 },
+    { label: 'Fr', value: 5 },
+    { label: 'Sa', value: 6 },
+    { label: 'So', value: 0 },
   ];
 
   constructor(
@@ -48,10 +46,6 @@ export class AlarmEditComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    // Build hours 00-23 and minutes in 5-min steps
-    this.hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
-    this.minutes = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
-
     // Parse existing time
     if (this.alarm.time) {
       const parts = this.alarm.time.split(':');
@@ -82,18 +76,28 @@ export class AlarmEditComponent implements OnInit {
     const days = this.alarm.days || [];
 
     if (days.length === 0) {
-      return `Alarm ${time}`;
+      return `Wecker ${time}`;
     } else if (days.length === 7) {
-      return `Daily ${time}`;
+      return `Täglich ${time}`;
     } else if (days.length === 5 && days.every(d => d >= 1 && d <= 5)) {
-      return `Weekdays ${time}`;
+      return `Mo–Fr ${time}`;
     } else if (days.length === 2 && days.includes(0) && days.includes(6)) {
-      return `Weekend ${time}`;
+      return `Wochenende ${time}`;
     } else {
-      const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const dayNames = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
       const dayStr = days.map(d => dayNames[d]).join(', ');
       return `${dayStr} ${time}`;
     }
+  }
+
+  // Wraps around midnight
+  stepTime(minutes: number) {
+    const day = 24 * 60;
+    const current = Number(this.selectedHour) * 60 + Number(this.selectedMinute);
+    const next = (current + minutes + day) % day;
+    this.selectedHour = String(Math.floor(next / 60)).padStart(2, '0');
+    this.selectedMinute = String(next % 60).padStart(2, '0');
+    this.onTimeChange();
   }
 
   onTimeChange() {
@@ -197,7 +201,7 @@ export class AlarmEditComponent implements OnInit {
             alarmTime >= schedule.endTime;
           if (blocked2) {
             const toast = await this.toastController.create({
-              message: `"${selectedItem.category}" is not available at ${alarmTime}. Allowed: ${schedule.startTime}–${schedule.endTime}`,
+              message: `Um ${alarmTime} ist „${selectedItem.title}“ gesperrt. Erlaubt von ${schedule.startTime} bis ${schedule.endTime} Uhr.`,
               duration: 3000,
               color: 'warning',
             });
@@ -208,7 +212,7 @@ export class AlarmEditComponent implements OnInit {
 
         if (blocked) {
           const toast = await this.toastController.create({
-            message: `"${selectedItem.category}" is not available at ${alarmTime}. Allowed: ${schedule.startTime}–${schedule.endTime}`,
+            message: `Um ${alarmTime} ist „${selectedItem.title}“ gesperrt. Erlaubt von ${schedule.startTime} bis ${schedule.endTime} Uhr.`,
             duration: 3000,
             color: 'warning',
           });

@@ -5,6 +5,7 @@ export interface Media {
     id?: string;
     artistid?: string;
     cover?: string;
+    thumb?: string; // smaller cover for grid tiles
     type: string;
     category: string;
     contentType?: string;

@@ -1,55 +1,40 @@
-<ion-header class="modern-header">
-  <ion-toolbar class="modern-toolbar">
-    <ion-title class="modern-title">My Alarms</ion-title>
-    <ion-buttons slot="end">
-      <ion-button class="modern-button-icon" (click)="closeModal()">
-        <ion-icon name="close-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content>
-  <div class="alarm-content">
-    <!-- Next Alarm Info -->
-    <div class="next-alarm" *ngIf="nextAlarmText">
-      <ion-icon name="time-outline"></ion-icon>
-      <span>{{ nextAlarmText }}</span>
-    </div>
-
-    <button class="create-btn" (click)="createNewAlarm()">
-      <ion-icon name="add-outline"></ion-icon>
-      Create New Alarm
+<div class="sheet">
+  <div class="sheet-header">
+    <button class="round-btn" aria-label="Schließen" (click)="closeModal()">
+      <ion-icon name="close"></ion-icon>
     </button>
+    <div class="heading">
+      <h2>Wecker</h2>
+      <p *ngIf="nextAlarmText">{{ nextAlarmText }}</p>
+    </div>
+    <button class="accent-btn" (click)="createNewAlarm()">Neuer Wecker</button>
+  </div>
 
-    <div class="alarm-list" *ngIf="alarms.length > 0">
-      <div class="alarm-item" *ngFor="let alarm of alarms" [class.disabled]="!alarm.enabled">
-        <div class="alarm-info" (click)="editAlarm(alarm)">
-          <div class="alarm-time-badge">{{ alarm.time }}</div>
-          <div class="alarm-details">
-            <h2>{{ alarm.name }}</h2>
-            <p>{{ getAlarmDaysText(alarm) }}</p>
-            <p class="media-info" *ngIf="alarm.mediaTitle">{{ alarm.mediaTitle }}</p>
-          </div>
-        </div>
-        <div class="alarm-actions">
-          <ion-toggle
-            [(ngModel)]="alarm.enabled"
-            (ionChange)="toggleAlarmEnabled(alarm)"
-          ></ion-toggle>
-          <button class="action-btn" (click)="testAlarm(alarm)" title="Test">
-            <ion-icon name="play-outline"></ion-icon>
-          </button>
-          <button class="action-btn danger" (click)="confirmDelete(alarm)" title="Delete">
-            <ion-icon name="trash-outline"></ion-icon>
-          </button>
-        </div>
-      </div>
+  <div class="sheet-body">
+    <div class="alarm" *ngFor="let alarm of alarms" [class.off]="!alarm.enabled">
+      <button class="alarm-main" (click)="editAlarm(alarm)">
+        <span class="alarm-time">{{ alarm.time }}</span>
+        <span class="alarm-text">
+          <strong>{{ getAlarmDaysText(alarm) }}</strong>
+          <span>{{ alarm.mediaTitle || alarm.name }}</span>
+        </span>
+      </button>
+      <button class="round-btn" aria-label="Jetzt ausprobieren" (click)="testAlarm(alarm)">
+        <ion-icon name="play"></ion-icon>
+      </button>
+      <button class="round-btn" aria-label="Löschen" (click)="confirmDelete(alarm)">
+        <ion-icon name="trash-outline"></ion-icon>
+      </button>
+      <ion-toggle
+        aria-label="Wecker an"
+        [(ngModel)]="alarm.enabled"
+        (ionChange)="toggleAlarmEnabled(alarm)"
+      ></ion-toggle>
     </div>
 
-    <div class="empty-state" *ngIf="alarms.length === 0">
+    <div class="media-state" *ngIf="alarms.length === 0">
       <ion-icon name="alarm-outline"></ion-icon>
-      <p>No alarms configured yet</p>
+      <p>Noch kein Wecker gestellt</p>
     </div>
   </div>
-</ion-content>
+</div>
