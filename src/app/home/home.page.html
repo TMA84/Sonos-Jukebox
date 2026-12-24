@@ -1,4 +1,4 @@
-<nav class="category-rail" aria-label="Kategorien">
+<nav class="category-rail" [class.seasonal]="themeService.current" aria-label="Kategorien">
   <ng-container *ngFor="let cat of categories; trackBy: trackByCategory">
     <button
       *ngIf="isCategoryVisible(cat.id)"
@@ -51,6 +51,7 @@
       <ion-button *ngIf="!nowPlaying" class="touch-icon-button accent" aria-label="Zum Player" (click)="goToPlayer()">
         <ion-icon slot="icon-only" name="play"></ion-icon>
       </ion-button>
+      <span *ngIf="themeService.current" class="season" aria-hidden="true"></span>
       <span class="clock-display" (click)="clockTapped()">{{currentTime}}</span>
     </ion-buttons>
   </ion-toolbar>

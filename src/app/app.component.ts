@@ -3,6 +3,7 @@ import { Platform } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { AlarmNotificationService } from './alarm-notification.service';
 import { KioskService } from './kiosk.service';
+import { ThemeService } from './theme.service';
 
 @Component({
   selector: 'app-root',
@@ -14,12 +15,14 @@ export class AppComponent {
     private platform: Platform,
     private router: Router,
     private alarmNotificationService: AlarmNotificationService,
-    private kioskService: KioskService
+    private kioskService: KioskService,
+    private themeService: ThemeService
   ) {
     this.initializeApp();
   }
 
   initializeApp() {
+    this.themeService.start();
     this.platform.ready().then(() => {
       // Always start on home page (important after server restart)
       this.router.navigateByUrl('/home');

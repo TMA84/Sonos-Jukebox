@@ -4,6 +4,13 @@
   padding-left: var(--rail);
 }
 
+.season {
+  width: 40px;
+  height: 40px;
+  margin: 0 6px 0 8px;
+  background: var(--motif) center / contain no-repeat;
+}
+
 .category-rail {
   position: absolute;
   top: 0;
@@ -15,6 +22,22 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 4px 8px 8px;
+}
+
+// The seasonal illustration has its own space at the bottom: with five or six categories
+// the keys get a little lower instead of covering it.
+.category-rail.seasonal {
+  padding-bottom: 98px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    width: 88px;
+    height: 88px;
+    background: var(--motif) center / contain no-repeat;
+  }
 }
 
 .category-key {

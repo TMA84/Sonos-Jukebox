@@ -111,6 +111,7 @@ async function initializeDatabase() {
             enableSpeakerSelection INTEGER DEFAULT 1,
             enableAlarmClock INTEGER DEFAULT 1,
             kioskMode INTEGER DEFAULT 0,
+            theme TEXT DEFAULT 'auto',
             enableContentSearch INTEGER DEFAULT 0,
             sleepTimer INTEGER DEFAULT 0,
             isActive INTEGER DEFAULT 1,
@@ -247,6 +248,11 @@ async function migrateClientsSchema() {
     if (!hasUpdatedAt) {
       console.log('Adding updatedAt column to clients table...');
       await dbRun('ALTER TABLE clients ADD COLUMN updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP');
+    }
+
+    if (!tableInfo.some(col => col.name === 'theme')) {
+      console.log('Adding theme column to clients table...');
+      await dbRun("ALTER TABLE clients ADD COLUMN theme TEXT DEFAULT 'auto'");
     }
 
     if (!hasKioskMode) {
@@ -1683,6 +1689,7 @@ app.get('/api/config/client', async (req, res) => {
       enableSpeakerSelection: !!client.enableSpeakerSelection,
       enableAlarmClock: client.enableAlarmClock !== 0,
       kioskMode: !!client.kioskMode,
+      theme: client.theme || 'auto',
       enableContentSearch: !!client.enableContentSearch,
     });
   } catch (error) {
@@ -1700,8 +1707,13 @@ app.post('/api/config/client', async (req, res) => {
       enableSpeakerSelection,
       enableAlarmClock,
       kioskMode,
+      theme,
       enableContentSearch,
     } = req.body;
+
+    if (theme !== undefined && !/^[a-z]{1,20}$/.test(theme)) {
+      return res.status(400).json({ error: 'Invalid theme' });
+    }
 
     if (!clientId) {
       return res.status(400).json({ error: 'Client ID required' });
@@ -1740,6 +1752,11 @@ app.post('/api/config/client', async (req, res) => {
     if (kioskMode !== undefined) {
       updates.push('kioskMode = ?');
       values.push(kioskMode ? 1 : 0);
+    }
+
+    if (theme !== undefined) {
+      updates.push('theme = ?');
+      values.push(theme);
     }
 
     if (enableContentSearch !== undefined) {

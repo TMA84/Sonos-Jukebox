@@ -271,6 +271,37 @@
           ></ion-toggle>
         </div>
       </div>
+      <h2>Design</h2>
+      <div class="pills">
+        <button
+          class="pill"
+          [class.active]="themeService.mode === 'auto'"
+          [attr.aria-pressed]="themeService.mode === 'auto'"
+          (click)="selectTheme('auto')"
+        >
+          Nach Jahreszeit
+        </button>
+        <button
+          class="pill"
+          [class.active]="themeService.mode === 'none'"
+          [attr.aria-pressed]="themeService.mode === 'none'"
+          (click)="selectTheme('none')"
+        >
+          Standard
+        </button>
+        <button
+          *ngFor="let theme of themes"
+          class="pill"
+          [class.active]="themeService.mode === theme.id"
+          [attr.aria-pressed]="themeService.mode === theme.id"
+          (click)="selectTheme(theme.id)"
+        >
+          {{ theme.label }}
+        </button>
+      </div>
+      <p class="hint">
+        „Nach Jahreszeit“ wechselt von selbst, auch zu Feiertagen wie Ostern und Weihnachten.
+      </p>
     </ng-container>
 
     <ng-container *ngSwitchCase="'speakers'">

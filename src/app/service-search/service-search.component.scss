@@ -1,9 +1,9 @@
 .modern-toolbar {
-  --background: #121716;
+  --background: var(--app-bg);
   --color: var(--text-primary);
 
   @supports (backdrop-filter: blur(1px)) {
-    --background: #121716;
+    --background: var(--app-bg);
     backdrop-filter: var(--blur-background);
     -webkit-backdrop-filter: var(--blur-background);
   }

@@ -6,7 +6,7 @@
   flex-direction: column;
   gap: 18px;
   padding: 20px 28px 28px;
-  background: linear-gradient(170deg, var(--app-bg) 35%, #1f4a41 80%, #3f8f7b 115%);
+  background: linear-gradient(170deg, var(--app-bg) 35%, var(--glow) 80%, var(--glow-bright) 115%);
   color: #ffffff;
 }
 

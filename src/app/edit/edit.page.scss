@@ -1,10 +1,10 @@
 ion-header ion-toolbar {
-  --background: #121716;
+  --background: var(--app-bg);
   --color: var(--text-primary);
   --min-height: 44px;
 
   @supports (backdrop-filter: blur(1px)) {
-    --background: #121716;
+    --background: var(--app-bg);
     backdrop-filter: var(--blur-background);
     -webkit-backdrop-filter: var(--blur-background);
   }

@@ -69,15 +69,15 @@
 
 // Dark theme (always active - this is a dark-first app)
 body {
-  --ion-background-color: #121716;
+  --ion-background-color: var(--app-bg);
   --ion-background-color-rgb: 18, 23, 22;
   --ion-text-color: #ffffff;
   --ion-text-color-rgb: 255, 255, 255;
   --ion-border-color: rgba(255, 255, 255, 0.08);
-  --ion-toolbar-background: #121716;
+  --ion-toolbar-background: var(--app-bg);
   --ion-item-background: transparent;
-  --ion-card-background: #1c2423;
-  --ion-tab-bar-background: #1c2423;
+  --ion-card-background: var(--surface);
+  --ion-tab-bar-background: var(--surface);
 
   --ion-color-step-50: #1c2423;
   --ion-color-step-100: #272f2e;
@@ -101,21 +101,21 @@ body {
 }
 
 .ios body {
-  --ion-background-color: #121716;
+  --ion-background-color: var(--app-bg);
   --ion-background-color-rgb: 18, 23, 22;
   --ion-text-color: #ffffff;
   --ion-text-color-rgb: 255, 255, 255;
-  --ion-toolbar-background: #121716;
+  --ion-toolbar-background: var(--app-bg);
   --ion-item-background: transparent;
 }
 
 .md body {
-  --ion-background-color: #121716;
+  --ion-background-color: var(--app-bg);
   --ion-background-color-rgb: 18, 23, 22;
   --ion-text-color: #ffffff;
   --ion-text-color-rgb: 255, 255, 255;
   --ion-border-color: rgba(255, 255, 255, 0.08);
-  --ion-toolbar-background: #121716;
+  --ion-toolbar-background: var(--app-bg);
   --ion-item-background: transparent;
-  --ion-tab-bar-background: #1c2423;
+  --ion-tab-bar-background: var(--surface);
 }

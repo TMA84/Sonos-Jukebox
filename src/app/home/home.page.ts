@@ -18,6 +18,7 @@ import { RadioSearchComponent } from '../radio-search/radio-search.component';
 import { UnifiedSearchComponent, SearchMode } from '../unified-search/unified-search.component';
 import { Artist } from '../artist';
 import { Media } from '../media';
+import { ThemeService } from '../theme.service';
 import { ScrollPager } from '../scroll-pager';
 
 @Component({
@@ -84,7 +85,8 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
     private alarmService: AlarmService,
     private http: HttpClient,
     public kioskService: KioskService,
-    private zone: NgZone
+    private zone: NgZone,
+    public themeService: ThemeService
   ) {}
 
   ngOnInit() {
@@ -593,6 +595,7 @@ export class HomePage implements OnInit, OnDestroy, AfterViewInit {
         this.enableAlarmClock = config.enableAlarmClock !== false;
         this.enableContentSearch = !!config.enableContentSearch;
         this.kioskService.setKioskMode(!!config.kioskMode);
+        this.themeService.setMode(config.theme);
       });
 
     // Load spotify config status

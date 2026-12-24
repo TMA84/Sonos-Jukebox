@@ -23,6 +23,10 @@
   --light: #74dbc0;
   --accent-fill: #74dbc0;
 
+  // Ringing alarm
+  --glow: #1f4a41;
+  --glow-bright: #3f8f7b;
+
   // Text
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.78);
@@ -57,7 +61,7 @@
   --radius-round: 50%;
 
   // Gradients
-  --gradient-primary: linear-gradient(135deg, #74dbc0, #ffffff);
+  --gradient-primary: var(--accent-fill);
   --gradient-surface: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.05) 0%,
@@ -145,14 +149,14 @@ ion-label {
 }
 
 .modern-toolbar {
-  --background: #121716;
+  --background: var(--app-bg);
   --color: var(--text-primary);
   --border-width: 0;
   --border-color: transparent;
   border-bottom: 1px solid var(--border-color);
 
   @supports (backdrop-filter: blur(1px)) {
-    --background: #121716;
+    --background: var(--app-bg);
     backdrop-filter: var(--blur-background);
     -webkit-backdrop-filter: var(--blur-background);
   }

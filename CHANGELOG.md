@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.0] - 2026-12-24
+
+### ✨ New Features
+
+- **Designs nach Jahreszeit und Feiertag** - Akzentfarbe, Hintergrundton und eine eigene Illustration wechseln automatisch nach Datum: Frühling, Sommer, Herbst, Winter, Fasching, Ostern, Halloween, Día de Muertos, Sankt Martin, Weihnachten und Silvester
+- **Design pro Profil wählbar** - Unter Einstellungen → Profile → Design: automatisch nach Jahreszeit (Standardeinstellung), das bisherige Standarddesign oder ein festes Design
+
+### 🔧 Improvements
+
+- **Datenbank** - Die Tabelle `clients` erhält beim ersten Start automatisch die Spalte `theme`
+
 ## [2.8.0] - 2026-12-23
 
 ### ✨ New Features

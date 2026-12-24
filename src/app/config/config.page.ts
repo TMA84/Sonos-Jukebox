@@ -11,6 +11,8 @@ import { RadioSearchComponent } from '../radio-search/radio-search.component';
 import { AlarmEditComponent } from '../alarm-edit/alarm-edit.component';
 import { AlarmService, Alarm } from '../alarm.service';
 import { UnifiedSearchComponent, SearchMode } from '../unified-search/unified-search.component';
+import { ThemeService } from '../theme.service';
+import { THEMES } from '../themes';
 import { KioskService } from '../kiosk.service';
 import { ArtworkService } from '../artwork.service';
 
@@ -77,6 +79,7 @@ export class ConfigPage implements OnInit {
     { value: 'sun', label: 'So' },
   ];
   showManualAdd = false;
+  readonly themes = THEMES;
   libraryFilter = 'audiobook';
   libCovers: { [key: string]: string } = {};
 
@@ -89,7 +92,8 @@ export class ConfigPage implements OnInit {
     private alertController: AlertController,
     private alarmService: AlarmService,
     private artworkService: ArtworkService,
-    public kioskService: KioskService
+    public kioskService: KioskService,
+    public themeService: ThemeService
   ) {}
 
   ngOnInit() {
@@ -1046,6 +1050,7 @@ export class ConfigPage implements OnInit {
         this.enableAlarmClock = config.enableAlarmClock !== false;
         this.kioskMode = !!config.kioskMode;
         this.kioskService.setKioskMode(this.kioskMode);
+        this.themeService.setMode(config.theme);
         this.enableContentSearch = !!config.enableContentSearch;
       });
   }
@@ -1111,6 +1116,20 @@ export class ConfigPage implements OnInit {
             color: 'danger',
           });
           toast.present();
+        },
+      });
+  }
+
+  // Shown at once, taken back if it could not be saved
+  selectTheme(mode: string) {
+    const previous = this.themeService.mode;
+    this.themeService.setMode(mode);
+    this.http
+      .post(`${environment.apiUrl}/config/client`, { clientId: this.clientId, theme: mode })
+      .subscribe({
+        error: () => {
+          this.themeService.setMode(previous);
+          this.showToast('Speichern hat nicht geklappt', 'danger');
         },
       });
   }
