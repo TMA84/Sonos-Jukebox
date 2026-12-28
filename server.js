@@ -2410,8 +2410,12 @@ async function checkAndTriggerAlarms() {
 
     console.log(`[Alarm Check] Current time: ${currentTime}, Day: ${currentDay}`);
 
-    // Get all enabled alarms
-    const alarms = await dbAll('SELECT * FROM alarms WHERE enabled = 1');
+    // Get all enabled alarms, leaving out those of deleted clients
+    const alarms = await dbAll(
+      `SELECT alarms.* FROM alarms
+       JOIN clients ON clients.id = alarms.clientId
+       WHERE alarms.enabled = 1 AND clients.isActive = 1`
+    );
     console.log(`[Alarm Check] Found ${alarms.length} enabled alarms`);
 
     if (alarms.length > 0) {
@@ -2457,7 +2461,9 @@ async function checkAndTriggerAlarms() {
         console.log(
           `[Alarm Execute] Triggering alarm: ${alarm.name} at ${currentTime} for client ${alarm.clientId}`
         );
-        await triggerAlarm(alarm);
+        // Not awaited: it only returns after the fade-in, which would delay
+        // other clients' alarms set for the same time. Handles its own errors.
+        triggerAlarm(alarm);
       }
     }
   } catch (error) {

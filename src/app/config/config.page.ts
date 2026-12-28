@@ -1,13 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
 import { ToastController, ModalController, AlertController } from '@ionic/angular';
 import { environment } from '../../environments/environment';
 import { ClientService } from '../client.service';
-import { AlbumSearchComponent } from '../album-search/album-search.component';
-import { ArtistSearchComponent } from '../artist-search/artist-search.component';
-import { ServiceSearchComponent } from '../service-search/service-search.component';
-import { RadioSearchComponent } from '../radio-search/radio-search.component';
 import { AlarmEditComponent } from '../alarm-edit/alarm-edit.component';
 import { AlarmService, Alarm } from '../alarm.service';
 import { UnifiedSearchComponent, SearchMode } from '../unified-search/unified-search.component';
@@ -86,7 +81,6 @@ export class ConfigPage implements OnInit {
   constructor(
     private http: HttpClient,
     private clientService: ClientService,
-    private router: Router,
     private toastController: ToastController,
     private modalController: ModalController,
     private alertController: AlertController,
@@ -319,10 +313,6 @@ export class ConfigPage implements OnInit {
     });
   }
 
-  tabChanged(event: any) {
-    this.selectedTab = event.detail.value;
-  }
-
   loadClientName() {
     this.clientService.getClientName().subscribe(name => {
       this.clientName = name;
@@ -378,15 +368,24 @@ export class ConfigPage implements OnInit {
     });
   }
 
+  // Everything that belongs to a single profile. Without this the page keeps
+  // showing, and changing, the previous profile's alarms and settings.
+  private loadClientData() {
+    this.alarms = [];
+    this.schedules = [];
+    this.loadCurrentConfig();
+    this.loadClientName();
+    this.loadLibraryItems();
+    this.loadSpeakerSelectionSetting();
+    this.loadAlarms();
+    this.loadSchedules();
+  }
+
   async switchToClient(clientId: string) {
     this.clientService.setClientId(clientId);
     this.clientId = clientId;
     this.selectedClientId = clientId;
-    this.loadCurrentConfig();
-    this.loadClientName();
-    this.loadLibraryItems(); // Reload library for new client
-    this.loadSpeakerSelectionSetting(); // Reload speaker setting for new client
-    this.loadSchedules(); // Reload schedules for new client
+    this.loadClientData();
 
     const toast = await this.toastController.create({
       message: 'Profil gewechselt',
@@ -591,7 +590,7 @@ export class ConfigPage implements OnInit {
           this.clientName = this.newClientName;
           this.newClientName = '';
           this.loadClients();
-          this.loadLibraryItems(); // Load library for new client
+          this.loadClientData();
 
           const toast = await this.toastController.create({
             message: 'Profil angelegt',
@@ -741,44 +740,6 @@ export class ConfigPage implements OnInit {
       });
   }
 
-  openAddPage() {
-    this.router.navigate(['/add']);
-  }
-
-  openEditPage() {
-    this.router.navigate(['/edit']);
-  }
-
-  async openAlbumSearch() {
-    const modal = await this.modalController.create({
-      component: AlbumSearchComponent,
-      cssClass: 'album-search-modal',
-    });
-
-    modal.onDidDismiss().then(result => {
-      if (result.data) {
-        this.addAlbumFromSearch(result.data);
-      }
-    });
-
-    return await modal.present();
-  }
-
-  async openArtistSearch() {
-    const modal = await this.modalController.create({
-      component: ArtistSearchComponent,
-      cssClass: 'artist-search-modal',
-    });
-
-    modal.onDidDismiss().then(result => {
-      if (result.data) {
-        this.addArtistFromSearch(result.data);
-      }
-    });
-
-    return await modal.present();
-  }
-
   addAlbumFromSearch(album: any) {
     const item = {
       artist: album.artist,
@@ -864,28 +825,6 @@ export class ConfigPage implements OnInit {
     this.searchType = type;
   }
 
-  getSearchTypeLabel(): string {
-    switch (this.searchType) {
-      case 'album':    return 'Albums';
-      case 'artist':   return 'Artists';
-      case 'podcast':  return 'Podcast';
-      case 'audiobook': return 'Hörbuch';
-      default:         return 'Content';
-    }
-  }
-
-  getAddButtonLabel(): string {
-    switch (this.libraryCategory) {
-      case 'audiobook': return 'Hörbuch suchen';
-      case 'music':     return 'Musik suchen';
-      case 'radio':     return 'Radio suchen';
-      case 'podcast':   return 'Podcast suchen';
-      case 'radioplay': return 'Hörspiel suchen';
-      case 'playlist':  return 'Playlist suchen';
-      default:          return 'Suchen';
-    }
-  }
-
   get filteredLibraryItems(): any[] {
     if (this.libraryFilter === 'all') return this.libraryItems;
     return this.libraryItems.filter(item => item.category === this.libraryFilter);
@@ -920,46 +859,6 @@ export class ConfigPage implements OnInit {
         } else {
           this.addAlbumFromSearch(result.data);
         }
-      }
-    });
-
-    return await modal.present();
-  }
-
-  async openServiceSearch() {
-    const modal = await this.modalController.create({
-      component: ServiceSearchComponent,
-      componentProps: {
-        service: this.librarySource,
-        category: this.libraryCategory,
-        searchType:
-          this.searchType === 'podcast'
-            ? 'show'
-            : this.searchType === 'audiobook'
-              ? 'audiobook'
-              : 'album',
-      },
-      cssClass: 'service-search-modal',
-    });
-
-    modal.onDidDismiss().then(result => {
-      if (result.data) {
-        this.addServiceFromSearch(result.data);
-      }
-    });
-
-    return await modal.present();
-  }
-
-  async openRadioSearch() {
-    const modal = await this.modalController.create({
-      component: RadioSearchComponent,
-      cssClass: 'radio-search-modal',
-    });
-
-    modal.onDidDismiss().then(result => {
-      if (result.data) {
-        this.addRadioStationFromSearch(result.data);
       }
     });
 
@@ -1024,19 +923,6 @@ export class ConfigPage implements OnInit {
         console.error('Failed to add service content to server:', err);
       },
     });
-  }
-
-  getServiceName(): string {
-    switch (this.librarySource) {
-      case 'amazonmusic':
-        return 'Amazon Music';
-      case 'applemusic':
-        return 'Apple Music';
-      case 'tunein':
-        return 'TuneIn Radio';
-      default:
-        return '';
-    }
   }
 
   loadSpeakerSelectionSetting() {
@@ -1294,12 +1180,6 @@ export class ConfigPage implements OnInit {
     return labels[cat] || cat;
   }
 
-  clientSelectionChanged(event: any) {
-    const newClientId = event.detail.value;
-    this.switchToClient(newClientId);
-    this.selectedClientId = newClientId;
-  }
-
   getClientName(id: string): string {
     const client = this.availableClients.find(c => c.id === id);
     return client ? client.name : id;
@@ -1368,13 +1248,15 @@ export class ConfigPage implements OnInit {
 
   // Alarm methods
   loadAlarms() {
-    this.alarmService.getAlarms(this.clientId).subscribe({
+    const clientId = this.clientId;
+    this.alarmService.getAlarms(clientId).subscribe({
       next: alarms => {
-        this.alarms = alarms;
+        // Ignore a late answer for a profile that is no longer selected
+        if (clientId === this.clientId) this.alarms = alarms;
       },
       error: err => {
         console.error('Failed to load alarms:', err);
-        this.alarms = [];
+        if (clientId === this.clientId) this.alarms = [];
       },
     });
   }

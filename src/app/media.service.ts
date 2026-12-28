@@ -52,42 +52,6 @@ export class MediaService {
     });
   }
 
-  deleteRawMediaAtIndex(index: number) {
-    const url = (environment.production) ? '../api/delete' : 'http://localhost:8200/api/delete';
-    const body = {
-      index,
-      clientId: this.clientService.getClientId()
-    };
-
-    this.http.post(url, body).subscribe(response => {
-      // Clear cache to force reload of updated data
-      this.clearCache();
-      this.updateRawMedia();
-    });
-  }
-
-  addRawMedia(media: Media) {
-    const url = (environment.production) ? '../api/add' : 'http://localhost:8200/api/add';
-    const mediaWithClient = { ...media, clientId: this.clientService.getClientId() };
-
-    this.http.post(url, mediaWithClient).subscribe({
-      next: (response) => {
-        // Clear cache to force reload of updated data
-        this.clearCache();
-        this.updateRawMedia();
-      },
-      error: (error) => {
-        console.error('Add failed:', error);
-      }
-    });
-  }
-
-  private clearCache() {
-    this.mediaCache.clear();
-    this.cacheExpiry.clear();
-    this.cachedRawMedia = null;
-  }
-
   private isCacheValid(key: string): boolean {
     const expiry = this.cacheExpiry.get(key);
     return expiry ? Date.now() < expiry : false;

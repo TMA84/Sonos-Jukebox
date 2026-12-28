@@ -14,7 +14,6 @@ import { AlarmManagerComponent } from '../alarm-manager/alarm-manager.component'
 import { AlarmEditComponent } from '../alarm-edit/alarm-edit.component';
 import { AlarmService } from '../alarm.service';
 import { KioskService } from '../kiosk.service';
-import { RadioSearchComponent } from '../radio-search/radio-search.component';
 import { UnifiedSearchComponent, SearchMode } from '../unified-search/unified-search.component';
 import { Artist } from '../artist';
 import { Media } from '../media';
